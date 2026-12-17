@@ -10,7 +10,7 @@
 
 ## 2. Error CSRF `Cross-site POST form submissions are forbidden`
 
-- **Penyebab**: Nilai `ORIGIN` di `app.env` tidak cocok dengan URL yang dibuka di browser (berbeda protokol `http`/`https`, alamat IP, domain, atau port).
+- **Penyebab**: Nilai `ORIGIN` di `/etc/nusalaju/app.env` tidak cocok dengan URL yang dibuka di browser (berbeda protokol `http`/`https`, alamat IP, domain, atau port).
 - **Solusi**: Samakan `ORIGIN` dengan URL akses sebenarnya (contoh `ORIGIN=http://192.168.130.35:3000` atau `ORIGIN=https://tiket.domain.id`) lalu restart layanan.
 
 ## 3. Izin Ditolak (*Permission Denied*) saat Unggah Bukti Pembayaran di AlmaLinux 9.9
@@ -40,7 +40,7 @@ sudo journalctl -u nusalaju -f --no-pager
 
 ## 6. Kegagalan `gh workflow run build-podman-release.yml` atau Push GHCR `403`
 
-- **Error `Invalid SemVer tag`**: Input `-f version=...` wajib berawalan `v` dan mengikuti format SemVer (contoh benar: `-f version=v1.0.20`, salah: `1.0.20`).
+- **Error `Invalid SemVer tag`**: Input `-f version=...` wajib berawalan `v` dan mengikuti format SemVer (contoh benar: `-f version=v1.0.21`, salah: `1.0.21`).
 - **Error `403 Permission denied` saat push ke `ghcr.io` atau `gh release create`**: Buka **Settings → Actions → General → Workflow permissions** di repositori GitHub dan aktifkan *Read and write permissions* (diperlukan untuk `packages: write` dan `contents: write`).
 - **Melihat penyebab tepat dari terminal**:
   ```bash
@@ -65,3 +65,45 @@ sudo journalctl -u nusalaju -f --no-pager
   sudo podman exec -it nusalaju node tools/create-admin.mjs --role super_admin
   ```
 - **Error `DATABASE_URL is required`**: Pastikan dijalankan di dalam kontainer yang memuat `app.env` atau `.env` lokal sudah memiliki `DATABASE_URL`.
+
+## 10. Error `cp: cannot stat 'deploy/podman/...'` saat Deploy di Server Baru
+
+- **Penyebab**: Server produksi baru tidak memiliki hasil `git clone`, sehingga folder relatif `deploy/podman/` memang tidak ada di direktori kerja server.
+- **Solusi**: Ikuti **Langkah 2** di `docs/DEPLOYMENT.md` untuk mengunduh aset rilis langsung dari GitHub Releases ke `/tmp/nusalaju-release/` memakai `curl -fsSLO` (atau `gh release download` + `scp` jika repositori privat), lalu salin dari `/tmp/nusalaju-release/`.
+
+## 11. Error `Failed to start nusalaju.service: Unit nusalaju.service not found.`
+
+- **Penyebab**: File `/etc/containers/systemd/nusalaju.container` belum tersalin, salah nama ekstensi, terdapat kesalahan sintaks Quadlet, atau belum menjalankan `systemctl daemon-reload`.
+- **Solusi**:
+  ```bash
+  ls -la /etc/containers/systemd/nusalaju.container
+  sudo /usr/libexec/podman/quadlet --dryrun
+  sudo systemctl daemon-reload
+  sudo systemctl cat nusalaju | head -n 20
+  sudo systemctl start nusalaju
+  ```
+
+## 12. Error `initializing source docker://ghcr.io/...: unauthorized` atau `manifest unknown`
+
+- **Penyebab**: Package GHCR masih berstatus **Private** sehingga server ditolak saat menarik image tanpa autentikasi, atau tag yang diminta belum diterbitkan oleh workflow `Build Podman Release`.
+- **Solusi**:
+  - Ubah visibilitas package GHCR menjadi **Public** di GitHub (**Packages → Package settings → Change visibility**), **atau**
+  - Login di server menggunakan GitHub PAT ber-scope `read:packages`:
+    ```bash
+    echo "<GITHUB_PAT>" | sudo podman login ghcr.io -u "<GITHUB_USERNAME>" --password-stdin
+    ```
+  - Atau gunakan **Opsi 5C** di `docs/DEPLOYMENT.md` dengan mengunduh arsip `nusalaju-v1.0.21.oci.tar.gz` dan memuatnya via `podman load`.
+
+## 13. Error saat Menjalankan `systemctl enable nusalaju`
+
+- **Penyebab**: Unit yang dihasilkan Podman Quadlet bersifat *generated/transient* sehingga `systemctl enable` memang tidak berlaku (menampilkan pesan `The unit files have no installation config`).
+- **Solusi**: Ini perilaku normal Podman Quadlet. Bagian `[Install] WantedBy=multi-user.target` di `/etc/containers/systemd/nusalaju.container` otomatis membuat layanan menyala saat server reboot segera setelah `sudo systemctl daemon-reload`.
+
+## 14. `systemctl start nusalaju` Timeout (`TimeoutStartSec`) pada Instalasi Pertama
+
+- **Penyebab**: Koneksi jaringan server lambat saat menarik image OCI pertama kali di balik `systemctl start`, sehingga melampaui batas `TimeoutStartSec=120`.
+- **Solusi**: Tarik image secara eksplisit terlebih dahulu agar progres terlihat di terminal, lalu jalankan layanan:
+  ```bash
+  sudo podman pull "$(awk -F= '/^Image=/ {print $2}' /etc/containers/systemd/nusalaju.container)"
+  sudo systemctl start nusalaju
+  ```

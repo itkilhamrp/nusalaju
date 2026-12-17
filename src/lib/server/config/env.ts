@@ -119,7 +119,7 @@ const envSchema = z.object({
 	SUPPORT_QUEUE_TIMEOUT_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
 	SUPPORT_RESOLVE_TIMEOUT_MINUTES: z.coerce.number().int().min(1).max(1440).default(5),
 	SUPPORT_TAKEOVER_ESCALATION_SECONDS: z.coerce.number().int().min(10).max(3600).default(120),
-	APP_VERSION: z.string().default('v1.0.20'),
+	APP_VERSION: z.string().default('v1.0.21'),
 	DATA_DIR: z.string().default('./data')
 });
 

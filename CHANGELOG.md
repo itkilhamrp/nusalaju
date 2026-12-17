@@ -5,6 +5,20 @@ Format ini mengikuti standar [Keep a Changelog 1.1.0](https://keepachangelog.com
 
 Setiap kali workflow GitHub Actions **Build Podman Release** (`.github/workflows/build-podman-release.yml`) dijalankan, catatan rilis untuk versi terkait akan diekstrak secara otomatis dari berkas ini ke halaman **GitHub Releases**.
 
+## [1.0.21] - 2026-12-17
+
+### Ditambahkan
+- Menambahkan 5 bagian pemecahan masalah nyata deploy AlmaLinux 9 & Podman Quadlet di `docs/TROUBLESHOOTING.md` (`cp: cannot stat`, `Unit nusalaju.service not found` + `/usr/libexec/podman/quadlet --dryrun`, GHCR `unauthorized`, perilaku `systemctl enable` pada Quadlet, dan timeout `systemctl start`).
+- Menambahkan langkah pemasangan permanen skrip upgrade ke `/usr/local/sbin/nusalaju-update` serta panduan eksplisit repositori/GHCR privat di `docs/DEPLOYMENT.md`.
+
+### Diubah
+- Merombak total `docs/DEPLOYMENT.md` menjadi alur linear berurutan dengan pemisahan tegas **`[LAPTOP DEV]`** vs **`[SERVER pg-app-01]`** (Langkah 1 → 7): mengunduh aset langsung dari GitHub Releases via `curl -fsSLO` ke `/tmp/nusalaju-release` tanpa `git clone`, menyalin `.env` & `nusalaju.container` dari hasil unduhan, menjalankan `podman pull` sebelum `systemctl start`, serta menyinkronkan 3 jalur deploy (**Opsi 5A Online GHCR `:latest`**, **Opsi 5B Pinned SemVer**, **Opsi 5C Arsip `.oci.tar.gz` / Offline**).
+- Menyinkronkan `docs/UPDATING.md`, `README.md`, konfigurasi Podman, dan dokumen proyek lainnya ke versi `v1.0.21`.
+
+### Diperbaiki
+- Menghilangkan celah dokumentasi yang sebelumnya mengasumsikan folder `deploy/podman/` sudah ada di server baru serta menghapus perintah `sed` placeholder yang membingungkan pada unit `nusalaju.container` hasil GitHub Releases.
+- Memperbaiki alur instalasi arsip offline `.oci.tar.gz` agar baris `Image=` pada Quadlet disinkronkan otomatis dengan tag hasil `podman load` dan menghapus `AutoUpdate=registry` untuk lingkungan air-gapped.
+
 ## [1.0.20] - 2026-12-17
 
 ### Ditambahkan
