@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+Allow: /search
+Allow: /guide
+Allow: /support
+Disallow: /staff
+Disallow: /admin
+Disallow: /account
+Disallow: /bookings
+Disallow: /api/
+
+Sitemap: /sitemap.xml

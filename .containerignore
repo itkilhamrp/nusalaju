@@ -1,0 +1,23 @@
+# Copyright (C) 2026 Transport Reservation Contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+.git/
+.github/
+node_modules/
+.svelte-kit/
+build/
+dist/
+tools/
+data/
+coverage/
+release-assets/
+docs/
+tests/
+compose.yml
+*.tar.gz
+*.zip
+.env
+.env.*
+*.env
+!deploy/podman/.env.patroni-ha.example
+!deploy/podman/.env.universal.example

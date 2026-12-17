@@ -1,0 +1,149 @@
+# Copyright (C) 2026 Transport Reservation Contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+name: Build Podman Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Optional release version tag (defaults to package.json version with v prefix)'
+        required: false
+        type: string
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify Quality Gates
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.resolve_version.outputs.version }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm (reads packageManager from package.json)
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js 22 with pnpm store cache
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+
+      - name: Resolve release version dynamically
+        id: resolve_version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ -n "${INPUT_VERSION}" ]; then
+            VERSION="${INPUT_VERSION}"
+          elif [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF_NAME}"
+          else
+            PKG_VERSION="$(node -p "require('./package.json').version")"
+            VERSION="v${PKG_VERSION}"
+          fi
+          if [[ ! "${VERSION}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.]+)?$ ]]; then
+            echo "Invalid SemVer tag: ${VERSION}" >&2
+            exit 1
+          fi
+          echo "Resolved release version: ${VERSION}"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Verify SPDX AGPL-3.0-or-later license headers
+        run: pnpm run license:check
+
+      - name: Verify i18n parity, typecheck, tests, and build
+        run: |
+          pnpm run i18n:check
+          pnpm run check
+          pnpm run test
+          pnpm run build
+          pnpm run build:tools
+
+  release:
+    name: Build OCI Image & Publish GitHub Release
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+    env:
+      VERSION: ${{ needs.verify.outputs.version }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Podman
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends podman
+
+      - name: Build OCI image with Podman
+        run: |
+          REPO_LOWER="${GITHUB_REPOSITORY,,}"
+          IMAGE="ghcr.io/${REPO_LOWER}:${VERSION}"
+          IMAGE_LATEST="ghcr.io/${REPO_LOWER}:latest"
+          echo "IMAGE=${IMAGE}" >> "$GITHUB_ENV"
+          echo "IMAGE_LATEST=${IMAGE_LATEST}" >> "$GITHUB_ENV"
+          podman build --format docker \
+            --build-arg "APP_VERSION=${VERSION}" \
+            -f deploy/podman/Containerfile \
+            -t "${IMAGE}" \
+            -t "${IMAGE_LATEST}" \
+            .
+
+      - name: Push image to GHCR
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | podman login ghcr.io -u "${{ github.actor }}" --password-stdin
+          podman push "${IMAGE}"
+          podman push "${IMAGE_LATEST}"
+
+      - name: Export OCI archive, SHA-256 checksum & Quadlet assets
+        run: |
+          mkdir -p release-assets
+          TAR_NAME="transport-reservation-${VERSION}.oci.tar.gz"
+          podman save --format oci-archive "${IMAGE}" | gzip -9 > "release-assets/${TAR_NAME}"
+          (cd release-assets && sha256sum "${TAR_NAME}" > "${TAR_NAME}.sha256")
+          sed -E "s|^Image=ghcr\.io/[^[:space:]]+|Image=${IMAGE_LATEST}|" \
+            deploy/podman/transport-reservation.container \
+            > release-assets/transport-reservation.container
+          grep -q "^Image=${IMAGE_LATEST}$" release-assets/transport-reservation.container
+          cp deploy/podman/.env.patroni-ha.example release-assets/.env.patroni-ha.example
+          cp deploy/podman/.env.universal.example release-assets/.env.universal.example
+          cp deploy/podman/update-from-release.sh release-assets/update-from-release.sh
+          chmod +x release-assets/update-from-release.sh
+          ls -la release-assets
+
+      - name: Create or update GitHub Release with 6 assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ASSETS=(
+            "release-assets/transport-reservation-${VERSION}.oci.tar.gz"
+            "release-assets/transport-reservation-${VERSION}.oci.tar.gz.sha256"
+            "release-assets/transport-reservation.container"
+            "release-assets/.env.patroni-ha.example"
+            "release-assets/.env.universal.example"
+            "release-assets/update-from-release.sh"
+          )
+          if gh release view "${VERSION}" >/dev/null 2>&1; then
+            gh release upload "${VERSION}" "${ASSETS[@]}" --clobber
+          else
+            gh release create "${VERSION}" "${ASSETS[@]}" \
+              --title "Transport Reservation ${VERSION}" \
+              --generate-notes
+          fi

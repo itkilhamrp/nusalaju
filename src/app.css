@@ -1,0 +1,122 @@
+/* Copyright (C) 2026 Transport Reservation Contributors */
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+@import 'tailwindcss';
+@import 'konsta/svelte/theme.css';
+
+@theme {
+	--color-brand-primary: #0066cc;
+	--color-primary: #0066cc;
+	--color-price: #c2410c;
+	--color-price-hover: #9a3412;
+	--color-price-tint: #fff7ed;
+	--color-footer-navy: #1c2930;
+	--font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Inter', system-ui,
+		sans-serif;
+}
+
+:root {
+	--text-heading: 1.125rem;
+	--text-body: 0.9375rem;
+	--text-sm: 0.8125rem;
+	--text-primary: #111827;
+	--text-secondary: #374151;
+	--text-muted: #52525b;
+	--surface-page: #f2f2f7;
+	--surface-card: #ffffff;
+	--border-hairline: rgba(17, 24, 39, 0.12);
+	--focus-ring: #0066cc;
+}
+
+@layer base {
+	html,
+	body {
+		font-family: var(--font-sans);
+		font-size: 16px;
+		background-color: var(--surface-page);
+		color: var(--text-primary);
+		overflow-x: clip;
+		-webkit-font-smoothing: antialiased;
+	}
+
+	/* WCAG 2.2 SC 2.4.7 & 2.4.11: Single crisp focus ring (never collides with Tailwind utilities) */
+	:where(a, button, summary, [tabindex], input[type='checkbox'], input[type='radio'], input[type='range']):focus-visible {
+		outline: 2px solid var(--focus-ring);
+		outline-offset: 2px;
+	}
+
+	/* Konsta UI iOS single-ring focus for form inputs, selects, and textareas (prevents double outline) */
+	:where(
+		input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+		select,
+		textarea
+	):focus-visible,
+	:where(
+		input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+		select,
+		textarea
+	):focus {
+		outline: none;
+		border-color: var(--focus-ring);
+		box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.16);
+	}
+
+	:where(main [id], main a, main button, main input, main select, main textarea) {
+		scroll-margin-top: 76px;
+	}
+}
+
+.no-scrollbar {
+	-ms-overflow-style: none;
+	scrollbar-width: none;
+	-webkit-overflow-scrolling: touch;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+	display: none;
+}
+
+.skip-link {
+	position: fixed;
+	top: -100px;
+	left: 1rem;
+	z-index: 60;
+	border-radius: 0.75rem;
+	background: #0066cc;
+	color: #ffffff;
+	padding: 0.625rem 1rem;
+	font-size: 0.875rem;
+	font-weight: 600;
+	text-decoration: none;
+	box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+}
+
+.skip-link:focus {
+	top: 0.75rem;
+}
+
+.tabular-nums {
+	font-variant-numeric: tabular-nums;
+}
+
+.interactive-transition {
+	transition-property: transform, opacity, background-color, border-color, color;
+	transition-duration: 180ms;
+	transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.interactive-transition {
+		transition-duration: 0ms;
+	}
+}
+
+@media print {
+	.no-print {
+		display: none !important;
+	}
+	body {
+		background: #ffffff !important;
+		color: #000000 !important;
+	}
+}

@@ -1,0 +1,23 @@
+# Copyright (C) 2026 Transport Reservation Contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_USER: dev_user
+      POSTGRES_PASSWORD: dev_password_only_local
+      POSTGRES_DB: transport_reservation_dev
+    volumes:
+      - pg18_dev_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dev_user -d transport_reservation_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pg18_dev_data:

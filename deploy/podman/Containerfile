@@ -1,0 +1,53 @@
+# Copyright (C) 2026 Transport Reservation Contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Stage 1: Build SvelteKit 3 app and standalone CLI tools
+FROM docker.io/library/node:22-alpine AS builder
+
+WORKDIR /app
+
+RUN corepack enable && corepack prepare pnpm@12.25.1 --activate
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
+
+COPY . .
+
+RUN pnpm run build && pnpm run build:tools && pnpm prune --prod
+
+# Stage 2: Minimal production runtime (non-root)
+FROM docker.io/library/node:22-alpine AS runtime
+
+ARG APP_VERSION=v1.0.15
+
+LABEL org.opencontainers.image.title="Transport Reservation" \
+      org.opencontainers.image.description="Point-to-point transport ticket & seat reservation web app" \
+      org.opencontainers.image.version="${APP_VERSION}" \
+      org.opencontainers.image.licenses="AGPL-3.0-or-later"
+
+WORKDIR /app
+
+ENV NODE_ENV=production \
+    HOST=0.0.0.0 \
+    PORT=3000 \
+    BODY_SIZE_LIMIT=6M \
+    DATA_DIR=/app/data \
+    APP_VERSION=${APP_VERSION}
+
+RUN mkdir -p /app/data/payment-proofs && chown -R node:node /app
+
+COPY --from=builder --chown=node:node /app/package.json ./package.json
+COPY --from=builder --chown=node:node /app/LICENSE ./LICENSE
+COPY --from=builder --chown=node:node /app/node_modules ./node_modules
+COPY --from=builder --chown=node:node /app/build ./build
+COPY --from=builder --chown=node:node /app/tools ./tools
+COPY --from=builder --chown=node:node /app/migrations ./migrations
+
+USER node
+
+EXPOSE 3000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:3000/api/health || exit 1
+
+CMD ["node", "build/index.js"]

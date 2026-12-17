@@ -1,0 +1,54 @@
+# Copyright (C) 2026 Transport Reservation Contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify (License, i18n, Typecheck, Tests, Build)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm (reads packageManager from package.json)
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js 22 with pnpm store cache
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Verify SPDX AGPL-3.0-or-later license headers
+        run: pnpm run license:check
+
+      - name: Verify i18n key parity
+        run: pnpm run i18n:check
+
+      - name: Run svelte-check and TypeScript validation
+        run: pnpm run check
+
+      - name: Run unit and memory contract tests
+        run: pnpm run test
+
+      - name: Build production server and CLI tools
+        run: |
+          pnpm run build
+          pnpm run build:tools

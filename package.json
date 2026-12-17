@@ -1,0 +1,51 @@
+{
+	"name": "transport-reservation",
+	"version": "1.0.18",
+	"private": true,
+	"type": "module",
+	"license": "AGPL-3.0-or-later",
+	"packageManager": "pnpm@12.25.1",
+	"imports": {
+		"#lib/*": "./src/lib/*"
+	},
+	"scripts": {
+		"predev": "pnpm install --prefer-offline",
+		"dev": "vite dev",
+		"build": "vite build",
+		"preview": "vite preview",
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"test": "vitest run tests/unit tests/contract/memory.contract.test.ts",
+		"test:integration": "vitest run tests/integration tests/contract/postgres.contract.test.ts",
+		"db:migrate": "tsx scripts/migrate.ts",
+		"admin:create": "tsx scripts/create-admin.ts",
+		"build:tools": "esbuild scripts/migrate.ts scripts/create-admin.ts --bundle --platform=node --target=node22 --format=esm --outdir=tools --out-extension:.js=.mjs --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\"",
+		"i18n:check": "tsx scripts/i18n-check.ts",
+		"license:add": "tsx scripts/license-tool.ts --add",
+		"license:check": "tsx scripts/license-tool.ts --check"
+	},
+	"dependencies": {
+		"@lucide/svelte": "^1.85.0",
+		"jsqr": "^1.4.0",
+		"konsta": "^5.6.0",
+		"postgres": "^3.4.5",
+		"qrcode": "^1.5.4",
+		"sharp": "^0.35.6",
+		"zod": "^4.6.7"
+	},
+	"devDependencies": {
+		"@sveltejs/adapter-node": "^6.0.7",
+		"@sveltejs/kit": "^3.5.3",
+		"@sveltejs/vite-plugin-svelte": "^7.0.0",
+		"@tailwindcss/vite": "^4.1.0",
+		"@types/node": "^22.18.0",
+		"@types/qrcode": "^1.5.5",
+		"esbuild": "^0.28.0",
+		"svelte": "^5.56.4",
+		"svelte-check": "^4.3.0",
+		"tailwindcss": "^4.1.0",
+		"tsx": "^4.19.0",
+		"typescript": "^6.0.0",
+		"vite": "^8.0.12",
+		"vitest": "^5.1.2"
+	}
+}
