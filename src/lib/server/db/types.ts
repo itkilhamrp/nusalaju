@@ -3,6 +3,7 @@
 
 export interface ClusterHealthResult {
 	ok: boolean;
+	schemaReady: boolean;
 	mode: 'ha-split' | 'single' | 'memory-dev';
 	rwNodeIp: string | null;
 	rwIsReplica: boolean | null;

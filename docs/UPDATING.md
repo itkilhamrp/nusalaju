@@ -16,15 +16,15 @@ Setiap eksekusi workflow GitHub Actions **`Build Podman Release`** (`.github/wor
 Sebelum memperbarui server produksi, picu build rilis terbaru dari terminal pengembangan Anda:
 
 ```bash
-# Memicu Build Podman Release (otomatis membaca versi package.json atau tentukan -f version=v1.0.22)
-gh workflow run build-podman-release.yml --ref main -f version=v1.0.22
+# Memicu Build Podman Release (otomatis membaca versi package.json atau tentukan -f version=v1.0.23)
+gh workflow run build-podman-release.yml --ref main -f version=v1.0.23
 
 # Memantau proses build hingga selesai
 RUN_ID=$(gh run list --workflow=build-podman-release.yml --limit 1 --json databaseId --jq '.[0].databaseId')
 gh run watch "$RUN_ID" --exit-status
 
 # Verifikasi 6 aset rilis sudah terbit
-gh release view v1.0.22
+gh release view v1.0.23
 ```
 
 > **Tip Operasional (Maintenance Mode)**: Sebelum melakukan upgrade mayor pada jam sibuk, **Super Admin** dapat mengaktifkan **Mode Pemeliharaan** di `/super-admin/security` agar pengunjung publik menerima halaman `503 Service Unavailable` (`Retry-After: 300`) sementara `/api/health` dan akses Super Admin tetap berjalan normal. Nonaktifkan kembali setelah verifikasi pasca-upgrade selesai.
@@ -63,7 +63,7 @@ sudo ./update-from-release.sh OWNER/REPO
 
 ### Cara C — Kunci Otomatis ke Tag SemVer Terbaru (`--resolve-latest`)
 
-Menarik rilis terbaru sekaligus mengunci baris `Image=` pada file Quadlet ke nomor tag SemVer terbaru (mis. `v1.0.22`) via GitHub API:
+Menarik rilis terbaru sekaligus mengunci baris `Image=` pada file Quadlet ke nomor tag SemVer terbaru (mis. `v1.0.23`) via GitHub API:
 
 ```bash
 sudo ./update-from-release.sh --resolve-latest OWNER/REPO
@@ -74,17 +74,17 @@ sudo ./update-from-release.sh --resolve-latest OWNER/REPO
 ## 3. Upgrade ke Versi Tertentu (Pinned SemVer)
 
 ```bash
-sudo ./update-from-release.sh v1.0.22 OWNER/REPO
+sudo ./update-from-release.sh v1.0.23 OWNER/REPO
 ```
 
 ---
 
 ## 4. Upgrade Offline (Via Arsip `.oci.tar.gz`)
 
-Unduh aset dari mesin yang memiliki akses internet (mis. `gh release download v1.0.22 -D ./release-v1.0.22`), salin arsip `.oci.tar.gz` dan `.sha256` ke folder yang sama di server, lalu jalankan:
+Unduh aset dari mesin yang memiliki akses internet (mis. `gh release download v1.0.23 -D ./release-v1.0.23`), salin arsip `.oci.tar.gz` dan `.sha256` ke folder yang sama di server, lalu jalankan:
 
 ```bash
-sudo ./update-from-release.sh --offline ./nusalaju-v1.0.22.oci.tar.gz
+sudo ./update-from-release.sh --offline ./nusalaju-v1.0.23.oci.tar.gz
 ```
 
 ---

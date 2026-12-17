@@ -40,7 +40,7 @@ sudo journalctl -u nusalaju -f --no-pager
 
 ## 6. Kegagalan `gh workflow run build-podman-release.yml` atau Push GHCR `403`
 
-- **Error `Invalid SemVer tag`**: Input `-f version=...` wajib berawalan `v` dan mengikuti format SemVer (contoh benar: `-f version=v1.0.22`, salah: `1.0.22`).
+- **Error `Invalid SemVer tag`**: Input `-f version=...` wajib berawalan `v` dan mengikuti format SemVer (contoh benar: `-f version=v1.0.23`, salah: `1.0.23`).
 - **Error `403 Permission denied` saat push ke `ghcr.io` atau `gh release create`**: Buka **Settings → Actions → General → Workflow permissions** di repositori GitHub dan aktifkan *Read and write permissions* (diperlukan untuk `packages: write` dan `contents: write`).
 - **Melihat penyebab tepat dari terminal**:
   ```bash
@@ -92,7 +92,7 @@ sudo journalctl -u nusalaju -f --no-pager
     ```bash
     echo "<GITHUB_PAT>" | sudo podman login ghcr.io -u "<GITHUB_USERNAME>" --password-stdin
     ```
-  - Atau gunakan **Opsi 5C** di `docs/DEPLOYMENT.md` dengan mengunduh arsip `nusalaju-v1.0.22.oci.tar.gz` dan memuatnya via `podman load`.
+  - Atau gunakan **Opsi 5C** di `docs/DEPLOYMENT.md` dengan mengunduh arsip `nusalaju-v1.0.23.oci.tar.gz` dan memuatnya via `podman load`.
 
 ## 13. Error saat Menjalankan `systemctl enable nusalaju`
 
@@ -110,7 +110,17 @@ sudo journalctl -u nusalaju -f --no-pager
 
 ## 15. Error `curl: (22) 404` saat Mengunduh File `.env.*.example` dari GitHub Releases
 
-- **Penyebab**: GitHub Releases secara otomatis mengubah nama aset yang diawali tanda titik (`.`) dengan menambahkan awalan `default` (misalnya `.env.patroni-ha.example` pada rilis sebelum `v1.0.22` berubah menjadi `default.env.patroni-ha.example`).
+- **Penyebab**: GitHub Releases secara otomatis mengubah nama aset yang diawali tanda titik (`.`) dengan menambahkan awalan `default` (misalnya `.env.patroni-ha.example` pada rilis sebelum `v1.0.23` berubah menjadi `default.env.patroni-ha.example`).
 - **Solusi**:
-  - Mulai **`v1.0.22`**, nama aset rilis sudah diseragamkan tanpa titik awal: **`env.patroni-ha.example`** dan **`env.universal.example`**.
+  - Mulai **`v1.0.23`**, nama aset rilis sudah diseragamkan tanpa titik awal: **`env.patroni-ha.example`** dan **`env.universal.example`**.
   - Jika Anda mengunduh dari rilis lama (`v1.0.21` atau lebih awal), gunakan nama `default.env.patroni-ha.example` atau `default.env.universal.example`.
+
+## 16. Error `500` / `relation "users" does not exist` atau `relation "bookings" does not exist`
+
+- **Penyebab**: Skema tabel PostgreSQL belum terbentuk di database target (misalnya pada instalasi `v1.0.22` ke bawah atau jika `RUN_MIGRATIONS_ON_START=false` di `/etc/nusalaju/app.env`).
+- **Solusi**:
+  - Mulai **`v1.0.23`**, `RUN_MIGRATIONS_ON_START=true` otomatis menjalankan seluruh 6 migrasi saat container menyala dan `/api/health` menampilkan `"schemaReady":true`.
+  - Anda juga dapat menjalankan migrasi secara eksplisit kapan saja:
+    ```bash
+    sudo podman exec -it nusalaju node tools/migrate.mjs
+    ```

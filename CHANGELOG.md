@@ -5,6 +5,16 @@ Format ini mengikuti standar [Keep a Changelog 1.1.0](https://keepachangelog.com
 
 Setiap kali workflow GitHub Actions **Build Podman Release** (`.github/workflows/build-podman-release.yml`) dijalankan, catatan rilis untuk versi terkait akan diekstrak secara otomatis dari berkas ini ke halaman **GitHub Releases**.
 
+## [1.0.23] - 2026-12-17
+
+### Diperbaiki
+- **Kritis — Eksekusi Otomatis `RUN_MIGRATIONS_ON_START=true` saat Startup**: Mengekstrak runner migrasi ke modul bersama `src/lib/server/db/migrations.ts` dan menghubungkannya ke `export const init: ServerInit` di `src/hooks.server.ts` dengan *bounded retry* (5x percobaan untuk error koneksi/failover Patroni sementara, *fail-fast* untuk error permanen) sebelum menyalakan sweeper. Menghilangkan error `relation "users" does not exist`, `relation "bookings" does not exist`, dan HTTP `500` pada instalasi database PostgreSQL baru.
+- **Schema Readiness pada `/api/health`**: `checkClusterHealth()` kini memverifikasi keberadaan tabel inti (`to_regclass('public.users')` & `to_regclass('public.bookings')`) sehingga `/api/health` mengembalikan `503` (`"schemaReady":false`) jika database belum termigrasi, serta menyertakan peran `super_admin` untuk melihat detail klaster RW/RO.
+
+### Ditambahkan
+- Menambahkan **Bagian 16** di `docs/TROUBLESHOOTING.md` untuk penanganan error `relation "users" does not exist` / `relation "bookings" does not exist` serta verifikasi log migrasi pada Langkah 6 `docs/DEPLOYMENT.md`.
+- Menambahkan unit test `tests/unit/v123-startup-migrations-health.test.ts`.
+
 ## [1.0.22] - 2026-12-17
 
 ### Diperbaiki

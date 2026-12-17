@@ -86,6 +86,7 @@ export async function checkClusterHealth(): Promise<ClusterHealthResult> {
 	if (env.DATA_SOURCE === 'memory') {
 		return {
 			ok: true,
+			schemaReady: true,
 			mode: 'memory-dev',
 			rwNodeIp: null,
 			rwIsReplica: null,
@@ -102,9 +103,21 @@ export async function checkClusterHealth(): Promise<ClusterHealthResult> {
 
 	try {
 		const rw = getDbWrite();
-		const [rwRow] = await rw<Array<{ ip: string | null; is_replica: boolean }>>`
-			SELECT host(inet_server_addr()) AS ip, pg_is_in_recovery() AS is_replica
+		const [rwRow] = await rw<
+			Array<{ ip: string | null; is_replica: boolean; schema_ready: boolean }>
+		>`
+			SELECT
+				host(inet_server_addr()) AS ip,
+				pg_is_in_recovery() AS is_replica,
+				(
+					to_regclass('public.users') IS NOT NULL
+					AND to_regclass('public.bookings') IS NOT NULL
+				) AS schema_ready
 		`;
+		const schemaReady = Boolean(rwRow?.schema_ready);
+		if (!schemaReady) {
+			logger.warn('PostgreSQL connected but core schema tables are missing; run migrations');
+		}
 
 		let roNodeIp = rwRow?.ip ?? null;
 		let roIsReplica: boolean | null = rwRow?.is_replica ?? null;
@@ -125,7 +138,8 @@ export async function checkClusterHealth(): Promise<ClusterHealthResult> {
 		}
 
 		return {
-			ok: true,
+			ok: schemaReady,
+			schemaReady,
 			mode,
 			rwNodeIp: rwRow?.ip ?? null,
 			rwIsReplica: rwRow?.is_replica ?? null,
@@ -139,6 +153,7 @@ export async function checkClusterHealth(): Promise<ClusterHealthResult> {
 		logger.error('RW health check failed', { error: err });
 		return {
 			ok: false,
+			schemaReady: false,
 			mode,
 			rwNodeIp: null,
 			rwIsReplica: null,

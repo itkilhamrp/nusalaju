@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { extractVersionNotes } from '../../scripts/extract-changelog.mjs';
 
-describe('v1.0.22 Deployment Guide Sequential Clarity & Operational Integrity', () => {
+describe('v1.0.23 Deployment Guide Sequential Clarity & Operational Integrity', () => {
 	it('separates [LAPTOP DEV] vs [SERVER pg-app-01] and downloads GitHub Releases assets before copying files', () => {
 		const deployment = readFileSync('docs/DEPLOYMENT.md', 'utf-8');
 
@@ -45,16 +45,16 @@ describe('v1.0.22 Deployment Guide Sequential Clarity & Operational Integrity', 
 		expect(troubleshooting).toContain('TimeoutStartSec');
 	});
 
-	it('bumps version consistently to 1.0.22 and extracts v1.0.22 notes from CHANGELOG.md', () => {
+	it('bumps version consistently to 1.0.23 and extracts v1.0.23 notes from CHANGELOG.md', () => {
 		const pkg = JSON.parse(readFileSync('package.json', 'utf-8')) as { name: string; version: string };
 		expect(pkg.name).toBe('nusalaju');
-		expect(pkg.version).toBe('1.0.22');
+		expect(pkg.version).toBe('1.0.23');
 
 		const changelog = readFileSync('CHANGELOG.md', 'utf-8');
-		const notes = extractVersionNotes(changelog, 'v1.0.22');
+		const notes = extractVersionNotes(changelog, 'v1.0.23');
 		expect(notes).not.toBeNull();
-		expect(notes).toContain('## [1.0.22]');
-		expect(notes).toContain('docs/DEPLOYMENT.md');
+		expect(notes).toContain('## [1.0.23]');
+		expect(notes).toContain('RUN_MIGRATIONS_ON_START');
 		const wf = readFileSync('.github/workflows/build-podman-release.yml', 'utf-8');
 		expect(wf).toContain('release-assets/env.patroni-ha.example');
 		expect(wf).not.toContain('release-assets/.env.patroni-ha.example');

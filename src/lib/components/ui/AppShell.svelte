@@ -334,7 +334,7 @@
 
 				<div class="mt-8 flex flex-col items-center justify-between gap-2 border-t border-white/10 pt-5 text-[0.75rem] text-slate-300 sm:flex-row">
 					<p>© 2026 Nusalaju · {locale === 'id' ? 'Sistem Reservasi Transportasi' : 'Transport Reservation System'}</p>
-					<p class="tabular-nums">GNU AGPL-3.0-or-later · v1.0.22</p>
+					<p class="tabular-nums">GNU AGPL-3.0-or-later · v1.0.23</p>
 				</div>
 			</div>
 		</footer>

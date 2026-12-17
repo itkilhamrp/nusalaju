@@ -6,10 +6,11 @@ import { checkClusterHealth } from '#lib/server/db/client.ts';
 
 export const GET: RequestHandler = async ({ locals }) => {
 	const health = await checkClusterHealth();
-	const isAdmin = locals.user?.role === 'admin';
-	const payload = isAdmin
+	const isPrivileged = locals.user?.role === 'admin' || locals.user?.role === 'super_admin';
+	const payload = isPrivileged
 		? {
 				ok: health.ok,
+				schemaReady: health.schemaReady,
 				mode: health.mode,
 				rwNodeIp: health.rwNodeIp,
 				rwIsReplica: health.rwIsReplica,
@@ -21,6 +22,7 @@ export const GET: RequestHandler = async ({ locals }) => {
 			}
 		: {
 				ok: health.ok,
+				schemaReady: health.schemaReady,
 				mode: health.mode,
 				latencyMs: health.latencyMs,
 				version: health.version,

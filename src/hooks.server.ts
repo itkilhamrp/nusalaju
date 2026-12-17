@@ -20,6 +20,7 @@ import { getEnv } from '#lib/server/config/env.ts';
 import { isAppError } from '#lib/server/errors.ts';
 import { logger } from '#lib/server/logger.ts';
 import { getRepository } from '#lib/server/repositories/index.ts';
+import { runStartupMigrationsWithRetry } from '#lib/server/db/migrations.ts';
 import { toSafeUser } from '#lib/server/services/user.service.ts';
 import { startSweeper } from '#lib/server/services/sweeper.service.ts';
 import { buildMaintenanceResponse, getMaintenanceState } from '#lib/server/services/system-runtime.service.ts';
@@ -63,8 +64,23 @@ export const init: ServerInit = async () => {
 	logger.info('Server initialized', {
 		dataSource: env.DATA_SOURCE,
 		version: env.APP_VERSION,
-		timeZone: env.APP_TIMEZONE
+		timeZone: env.APP_TIMEZONE,
+		runMigrationsOnStart: env.RUN_MIGRATIONS_ON_START
 	});
+	if (env.DATA_SOURCE === 'postgres' && env.RUN_MIGRATIONS_ON_START) {
+		try {
+			const applied = await runStartupMigrationsWithRetry(env.DATABASE_URL);
+			logger.info('PostgreSQL startup migrations verified', {
+				appliedCount: applied.length,
+				applied
+			});
+		} catch (err) {
+			logger.error('Fatal: PostgreSQL startup migrations failed', {
+				error: err instanceof Error ? err.message : String(err)
+			});
+			throw err;
+		}
+	}
 	startSweeper(30_000);
 };
 

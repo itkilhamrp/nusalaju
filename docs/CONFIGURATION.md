@@ -40,4 +40,4 @@ Seluruh variabel lingkungan dibaca dan divalidasi secara terpusat di `src/lib/se
 | `PORT` | `3000` | Port HTTP aplikasi (berdampingan aman dengan Zabbix di port `8080`). |
 | `BODY_SIZE_LIMIT` | `6M` | Batas ukuran body HTTP (mendukung unggah bukti transfer hingga 5 MB yang otomatis dikonversi ke WebP). |
 | `DATA_DIR` | `/app/data` | Direktori persisten di dalam kontainer; bukti pembayaran disimpan pada `/app/data/payment-proofs`. |
-| `APP_VERSION` | `v1.0.22` | Versi aplikasi hasil `ARG APP_VERSION` saat build image Podman. |
+| `APP_VERSION` | `v1.0.23` | Versi aplikasi hasil `ARG APP_VERSION` saat build image Podman. |
