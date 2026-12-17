@@ -2,7 +2,7 @@
 
 Seluruh variabel lingkungan dibaca dan divalidasi secara terpusat di `src/lib/server/config/env.ts` (Zod v4). Tidak ada modul lain di `src/` yang membaca `process.env` secara langsung. Variabel berikut selaras 1-ke-1 dengan `deploy/podman/.env.patroni-ha.example`, `deploy/podman/.env.universal.example`, dan `deploy/podman/Containerfile`.
 
-## Variabel Utama & Basis Data (Dikonfigurasi di `/etc/transport-reservation/app.env`)
+## Variabel Utama & Basis Data (Dikonfigurasi di `/etc/nusalaju/app.env`)
 
 | Variabel | Wajib | Default | Keterangan |
 | --- | --- | --- | --- |
@@ -40,4 +40,4 @@ Seluruh variabel lingkungan dibaca dan divalidasi secara terpusat di `src/lib/se
 | `PORT` | `3000` | Port HTTP aplikasi (berdampingan aman dengan Zabbix di port `8080`). |
 | `BODY_SIZE_LIMIT` | `6M` | Batas ukuran body HTTP (mendukung unggah bukti transfer hingga 5 MB yang otomatis dikonversi ke WebP). |
 | `DATA_DIR` | `/app/data` | Direktori persisten di dalam kontainer; bukti pembayaran disimpan pada `/app/data/payment-proofs`. |
-| `APP_VERSION` | `v1.0.19` | Versi aplikasi hasil `ARG APP_VERSION` saat build image Podman. |
+| `APP_VERSION` | `v1.0.20` | Versi aplikasi hasil `ARG APP_VERSION` saat build image Podman. |

@@ -62,12 +62,12 @@ pnpm run license:add
 ```bash
 # Build & uji kontainer Podman secara lokal
 podman build --format docker \
-  --build-arg APP_VERSION=v1.0.19 \
+  --build-arg APP_VERSION=v1.0.20 \
   -f deploy/podman/Containerfile \
-  -t localhost/transport-reservation:v1.0.19 .
+  -t localhost/nusalaju:v1.0.20 .
 
 # Memicu rilis GitHub Actions (Build Podman Release) langsung dari terminal
-gh workflow run build-podman-release.yml --ref main -f version=v1.0.19
+gh workflow run build-podman-release.yml --ref main -f version=v1.0.20
 gh run list --workflow=build-podman-release.yml --limit 5
 ```
 

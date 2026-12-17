@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Copyright (C) 2026 Transport Reservation Contributors
+# Copyright (C) 2026 Nusalaju Contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# Safe upgrade script for Transport Reservation on AlmaLinux 9.9 (Podman Quadlet).
+# Safe upgrade script for Nusalaju on AlmaLinux 9.9 (Podman Quadlet).
 #
 # Mode penggunaan:
 #   1. Otomatis (tanpa argumen, deteksi repo dari Quadlet aktif & tarik :latest):
@@ -16,16 +16,17 @@
 #      sudo ./update-from-release.sh --resolve-latest owner/repo
 #
 #   4. Versi tertentu (pinned SemVer):
-#      sudo ./update-from-release.sh v1.0.7 owner/repo
+#      sudo ./update-from-release.sh v1.0.20 owner/repo
 #
 #   5. Offline dari arsip .oci.tar.gz + .sha256:
-#      sudo ./update-from-release.sh --offline /path/to/transport-reservation-v1.0.7.oci.tar.gz
+#      sudo ./update-from-release.sh --offline /path/to/nusalaju-v1.0.20.oci.tar.gz
 
 set -euo pipefail
 
-SERVICE_NAME="transport-reservation"
+SERVICE_NAME="nusalaju"
 QUADLET_FILE="/etc/containers/systemd/${SERVICE_NAME}.container"
-ENV_FILE="/etc/transport-reservation/app.env"
+LEGACY_QUADLET_FILE="/etc/containers/systemd/transport-reservation.container"
+ENV_FILE="/etc/nusalaju/app.env"
 HEALTH_URL="${HEALTH_URL:-http://127.0.0.1:3000/api/health}"
 
 usage() {
@@ -35,8 +36,8 @@ Penggunaan:
   $0 <owner/repo>                                # Tarik versi terbaru (:latest) dari GHCR
   $0 latest <owner/repo>                         # Tarik versi terbaru (:latest) dari GHCR
   $0 --resolve-latest <owner/repo>               # Cari tag rilis terbaru via GitHub API & kunci versi
-  $0 <vX.Y.Z> <owner/repo>                       # Tarik & kunci ke versi tertentu (contoh: v1.0.7)
-  $0 --offline /path/to/file.oci.tar.gz          # Muat image dari file arsip offline
+  $0 <vX.Y.Z> <owner/repo>                       # Tarik & kunci ke versi tertentu (contoh: v1.0.20)
+  $0 --offline /path/to/nusalaju-v1.0.20.oci.tar.gz # Muat image dari file arsip offline
 EOF
 }
 
@@ -52,6 +53,9 @@ fi
 
 if [[ ! -f "${QUADLET_FILE}" ]]; then
   echo "ERROR: File Quadlet tidak ditemukan: ${QUADLET_FILE}" >&2
+  if [[ -f "${LEGACY_QUADLET_FILE}" ]]; then
+    echo "INFO: Terdeteksi unit lama ${LEGACY_QUADLET_FILE}. Ikuti panduan migrasi layanan ke 'nusalaju' di docs/UPDATING.md." >&2
+  fi
   exit 1
 fi
 
@@ -110,7 +114,7 @@ elif [[ $# -eq 2 ]]; then
     exit 1
   fi
   if [[ "${VERSION}" != "latest" && ! "${VERSION}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.]+)?$ ]]; then
-    echo "ERROR: Tag versi tidak valid: ${VERSION}. Gunakan 'latest' atau SemVer seperti 'v1.0.7'." >&2
+    echo "ERROR: Tag versi tidak valid: ${VERSION}. Gunakan 'latest' atau SemVer seperti 'v1.0.20'." >&2
     usage
     exit 1
   fi

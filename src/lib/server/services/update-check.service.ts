@@ -1,4 +1,4 @@
-// Copyright (C) 2026 Transport Reservation Contributors
+// Copyright (C) 2026 Nusalaju Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { isNewerVersion } from '#lib/domain/semver.ts';
@@ -54,7 +54,7 @@ export async function checkLatestRelease(): Promise<UpdateCheckStatus> {
 			signal: controller.signal,
 			headers: {
 				Accept: 'application/vnd.github+json',
-				'User-Agent': `transport-reservation/${env.APP_VERSION}`
+				'User-Agent': `nusalaju/${env.APP_VERSION}`
 			}
 		});
 		if (!res.ok) {

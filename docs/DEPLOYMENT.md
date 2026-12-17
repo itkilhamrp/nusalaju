@@ -1,6 +1,6 @@
 # Panduan Deployment & Build Podman Release (`DEPLOYMENT.md`)
 
-Panduan ini disusun langkah demi langkah untuk membangun rilis OCI menggunakan **GitHub Actions (`Build Podman Release`) + GitHub CLI (`gh`)** atau Podman lokal, lalu memasang **Nusalaju — Transport Reservation (`v1.0.19`)** pada server **AlmaLinux 9.9 Minimal** (`pg-app-01`, contoh IP `192.168.130.35`, port `3000`) yang terhubung ke klaster **PostgreSQL 18 Patroni HA + PgBouncer + Keepalived VIP** (`192.168.130.30:6432`).
+Panduan ini disusun langkah demi langkah untuk membangun rilis OCI menggunakan **GitHub Actions (`Build Podman Release`) + GitHub CLI (`gh`)** atau Podman lokal, lalu memasang **Nusalaju (`v1.0.20`)** pada server **AlmaLinux 9.9 Minimal** (`pg-app-01`, contoh IP `192.168.130.35`, port `3000`) yang terhubung ke klaster **PostgreSQL 18 Patroni HA + PgBouncer + Keepalived VIP** (`192.168.130.30:6432`).
 
 > **Catatan untuk server PostgreSQL tunggal (non-Patroni)**: Anda tetap dapat mengikuti panduan yang sama dengan memakai template `deploy/podman/.env.universal.example` pada Langkah 4.
 
@@ -10,9 +10,9 @@ Panduan ini disusun langkah demi langkah untuk membangun rilis OCI menggunakan *
 
 Workflow `.github/workflows/build-podman-release.yml` otomatis menjalankan seluruh gerbang kualitas (`license:check`, `i18n:check`, `check`, `test`, `build`, `build:tools`), membangun image OCI multi-stage dengan Podman, mendorong tag **`:vX.Y.Z`** dan **`:latest`** ke GitHub Container Registry (`ghcr.io/<owner>/<repo>`), lalu menerbitkan **6 aset rilis** ke GitHub Releases:
 
-1. `transport-reservation-<version>.oci.tar.gz` — Arsip image OCI siap `podman load` (instalasi offline).
-2. `transport-reservation-<version>.oci.tar.gz.sha256` — Checksum SHA-256 arsip OCI.
-3. `transport-reservation.container` — Unit Podman Quadlet (otomatis terisi `Image=ghcr.io/<owner>/<repo>:latest` + `AutoUpdate=registry`).
+1. `nusalaju-<version>.oci.tar.gz` — Arsip image OCI siap `podman load` (instalasi offline).
+2. `nusalaju-<version>.oci.tar.gz.sha256` — Checksum SHA-256 arsip OCI.
+3. `nusalaju.container` — Unit Podman Quadlet (otomatis terisi `Image=ghcr.io/<owner>/<repo>:latest` + `AutoUpdate=registry`).
 4. `.env.patroni-ha.example` — Template variabel lingkungan Patroni HA + PgBouncer.
 5. `.env.universal.example` — Template variabel lingkungan PostgreSQL tunggal.
 6. `update-from-release.sh` — Skrip upgrade aman dengan pencadangan & *auto-rollback*.
@@ -30,7 +30,7 @@ Pastikan pada pengaturan repositori GitHub (**Settings → Actions → General �
 
 ### Cara A — Menjalankan Workflow Manual via `gh workflow run` (Direkomendasikan)
 
-1. **Otomatis memakai versi dari `package.json`** (misalnya `1.0.19` → otomatis menjadi tag `v1.0.19`):
+1. **Otomatis memakai versi dari `package.json`** (misalnya `1.0.20` → otomatis menjadi tag `v1.0.20`):
 
 ```bash
 gh workflow run build-podman-release.yml --ref main
@@ -39,7 +39,7 @@ gh workflow run build-podman-release.yml --ref main
 2. **Menentukan tag SemVer secara eksplisit** melalui input `version` (wajib berawalan `v`, format `^v[0-9]+\.[0-9]+\.[0-9]+`):
 
 ```bash
-gh workflow run build-podman-release.yml --ref main -f version=v1.0.19
+gh workflow run build-podman-release.yml --ref main -f version=v1.0.20
 ```
 
 3. **Memantau proses build secara langsung di terminal**:
@@ -63,11 +63,11 @@ gh run view "$RUN_ID" --log-failed
 
 ```bash
 gh release list --limit 5
-gh release view v1.0.19
+gh release view v1.0.20
 
-# Unduh seluruh aset rilis v1.0.19 ke folder lokal
-gh release download v1.0.19 -D ./release-v1.0.19
-ls -la ./release-v1.0.19
+# Unduh seluruh aset rilis v1.0.20 ke folder lokal
+gh release download v1.0.20 -D ./release-v1.0.20
+ls -la ./release-v1.0.20
 ```
 
 ### Cara B — Trigger Otomatis via Git Tag (`v*`)
@@ -75,8 +75,8 @@ ls -la ./release-v1.0.19
 Workflow `Build Podman Release` juga otomatis berjalan setiap kali tag SemVer baru didorong ke GitHub:
 
 ```bash
-git tag -a v1.0.19 -m "Release v1.0.19"
-git push origin v1.0.19
+git tag -a v1.0.20 -m "Release v1.0.20"
+git push origin v1.0.20
 ```
 
 ### Cara C — Build Image OCI & Arsip `.oci.tar.gz` Secara Lokal dengan Podman
@@ -85,16 +85,16 @@ Jika Anda ingin membangun image langsung di mesin lokal/server tanpa GitHub Acti
 
 ```bash
 podman build --format docker \
-  --build-arg APP_VERSION=v1.0.19 \
+  --build-arg APP_VERSION=v1.0.20 \
   -f deploy/podman/Containerfile \
-  -t localhost/transport-reservation:v1.0.19 \
-  -t localhost/transport-reservation:latest \
+  -t localhost/nusalaju:v1.0.20 \
+  -t localhost/nusalaju:latest \
   .
 
 # Opsional: ekspor arsip OCI terkompresi + checksum SHA-256 untuk server offline
-podman save --format oci-archive localhost/transport-reservation:v1.0.19 \
-  | gzip -9 > transport-reservation-v1.0.19.oci.tar.gz
-sha256sum transport-reservation-v1.0.19.oci.tar.gz > transport-reservation-v1.0.19.oci.tar.gz.sha256
+podman save --format oci-archive localhost/nusalaju:v1.0.20 \
+  | gzip -9 > nusalaju-v1.0.20.oci.tar.gz
+sha256sum nusalaju-v1.0.20.oci.tar.gz > nusalaju-v1.0.20.oci.tar.gz.sha256
 ```
 
 ---
@@ -122,8 +122,8 @@ timeout 3 bash -c '</dev/tcp/192.168.130.30/6432' && echo "VIP PgBouncer OK"
 Kontainer berjalan sebagai user non-root `node` (UID `1000`, GID `1000`) dan menyimpan foto bukti pembayaran WebP di `/app/data/payment-proofs`:
 
 ```bash
-sudo mkdir -p /etc/transport-reservation /var/lib/transport-reservation/data/payment-proofs
-sudo chown -R 1000:1000 /var/lib/transport-reservation/data
+sudo mkdir -p /etc/nusalaju /var/lib/nusalaju/data/payment-proofs
+sudo chown -R 1000:1000 /var/lib/nusalaju/data
 ```
 
 ---
@@ -133,15 +133,15 @@ sudo chown -R 1000:1000 /var/lib/transport-reservation/data
 Salin template Patroni HA (atau `.env.universal.example` untuk PostgreSQL tunggal):
 
 ```bash
-sudo cp deploy/podman/.env.patroni-ha.example /etc/transport-reservation/app.env
-sudo chmod 600 /etc/transport-reservation/app.env
+sudo cp deploy/podman/.env.patroni-ha.example /etc/nusalaju/app.env
+sudo chmod 600 /etc/nusalaju/app.env
 ```
 
-Buat kunci sesi acak (`SESSION_SECRET`) sepanjang 64 karakter hex, lalu sesuaikan `/etc/transport-reservation/app.env`:
+Buat kunci sesi acak (`SESSION_SECRET`) sepanjang 64 karakter hex, lalu sesuaikan `/etc/nusalaju/app.env`:
 
 ```bash
 openssl rand -hex 32
-sudo vi /etc/transport-reservation/app.env
+sudo vi /etc/nusalaju/app.env
 ```
 
 Pastikan variabel utama berikut sudah tepat:
@@ -160,10 +160,10 @@ Pastikan variabel utama berikut sudah tepat:
 Ganti `owner/repo` dengan nama repositori GitHub Anda (huruf kecil):
 
 ```bash
-sudo cp deploy/podman/transport-reservation.container /etc/containers/systemd/transport-reservation.container
-sudo sed -i 's|ghcr.io/owner/repo:latest|ghcr.io/owner/repo-anda:latest|g' /etc/containers/systemd/transport-reservation.container
+sudo cp deploy/podman/nusalaju.container /etc/containers/systemd/nusalaju.container
+sudo sed -i 's|ghcr.io/owner/repo:latest|ghcr.io/owner/repo-anda:latest|g' /etc/containers/systemd/nusalaju.container
 sudo systemctl daemon-reload
-sudo systemctl start transport-reservation
+sudo systemctl start nusalaju
 ```
 
 *(Opsional)* Aktifkan timer otomatis bawaan Podman agar server memeriksa pembaruan image GHCR setiap hari:
@@ -172,28 +172,28 @@ sudo systemctl start transport-reservation
 sudo systemctl enable --now podman-auto-update.timer
 ```
 
-> **Tip**: Jika Anda mengunduh `transport-reservation.container` langsung dari aset **GitHub Releases** (`gh release download v1.0.19`), baris `Image=` sudah otomatis terisi `ghcr.io/<owner>/<repo>:latest` tanpa perlu `sed`.
+> **Tip**: Jika Anda mengunduh `nusalaju.container` langsung dari aset **GitHub Releases** (`gh release download v1.0.20`), baris `Image=` sudah otomatis terisi `ghcr.io/<owner>/<repo>:latest` tanpa perlu `sed`.
 
 ### Opsi B — Mengunci ke Versi Tertentu (Pinned SemVer)
 
 ```bash
-sudo cp deploy/podman/transport-reservation.container /etc/containers/systemd/transport-reservation.container
-sudo sed -i 's|ghcr.io/owner/repo:latest|ghcr.io/owner/repo-anda:v1.0.19|g' /etc/containers/systemd/transport-reservation.container
+sudo cp deploy/podman/nusalaju.container /etc/containers/systemd/nusalaju.container
+sudo sed -i 's|ghcr.io/owner/repo:latest|ghcr.io/owner/repo-anda:v1.0.20|g' /etc/containers/systemd/nusalaju.container
 sudo systemctl daemon-reload
-sudo systemctl start transport-reservation
+sudo systemctl start nusalaju
 ```
 
 ### Opsi C — Pemasangan Offline (Tanpa Internet di Server)
 
-Salin aset `.oci.tar.gz`, `.sha256`, dan `transport-reservation.container` ke server, lalu verifikasi dan muat:
+Salin aset `.oci.tar.gz`, `.sha256`, dan `nusalaju.container` ke server, lalu verifikasi dan muat:
 
 ```bash
-sha256sum -c transport-reservation-v1.0.19.oci.tar.gz.sha256
-sudo podman load -i transport-reservation-v1.0.19.oci.tar.gz
-sudo cp transport-reservation.container /etc/containers/systemd/transport-reservation.container
+sha256sum -c nusalaju-v1.0.20.oci.tar.gz.sha256
+sudo podman load -i nusalaju-v1.0.20.oci.tar.gz
+sudo cp nusalaju.container /etc/containers/systemd/nusalaju.container
 # Sesuaikan Image= pada file Quadlet agar cocok dengan nama image hasil output podman load
 sudo systemctl daemon-reload
-sudo systemctl start transport-reservation
+sudo systemctl start nusalaju
 ```
 
 ---
@@ -208,16 +208,16 @@ Verifikasi kesehatan layanan:
 curl -sS http://127.0.0.1:3000/api/health
 ```
 
-Respons publik yang sehat akan menampilkan `"ok":true` beserta `"version":"v1.0.19"` (detail IP node internal Patroni disembunyikan dari publik dan hanya tampil bagi sesi `admin`/`super_admin`).
+Respons publik yang sehat akan menampilkan `"ok":true` beserta `"version":"v1.0.20"` (detail IP node internal Patroni disembunyikan dari publik dan hanya tampil bagi sesi `admin`/`super_admin`).
 
 Buat akun **Super Admin** pertama (untuk konsol akar sistem `/super-admin/*`) dan akun **Admin Operasional** (untuk `/admin/*`) secara interaktif dari dalam kontainer (kata sandi selalu diminta secara tersembunyi, tidak pernah lewat argumen CLI):
 
 ```bash
 # 1. Buat akun Super Admin pertama
-sudo podman exec -it transport-reservation node tools/create-admin.mjs --role super_admin
+sudo podman exec -it nusalaju node tools/create-admin.mjs --role super_admin
 
 # 2. (Opsional) Buat akun Admin operasional pertama
-sudo podman exec -it transport-reservation node tools/create-admin.mjs --role admin
+sudo podman exec -it nusalaju node tools/create-admin.mjs --role admin
 ```
 
 Setelah akun dibuat:

@@ -29,7 +29,7 @@ Seluruh error terstruktur menggunakan `AppError` (`src/lib/server/errors.ts`) de
 - Lisensi proyek: **GNU AGPL-3.0-or-later** (`LICENSE`).
 - Setiap berkas kode sumber wajib diawali header SPDX:
   ```text
-  Copyright (C) 2026 Transport Reservation Contributors
+  Copyright (C) 2026 Nusalaju Contributors
   SPDX-License-Identifier: AGPL-3.0-or-later
   ```
 - Dikelola otomatis lewat `pnpm run license:add` dan diverifikasi di CI melalui `pnpm run license:check`.

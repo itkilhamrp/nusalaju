@@ -1,6 +1,6 @@
 # Kebijakan Keamanan (`SECURITY.md`)
 
-## Model Keamanan Aplikasi (`v1.0.19`)
+## Model Keamanan Aplikasi (`v1.0.20`)
 
 1. **Hashing Kata Sandi (OWASP `scrypt`)**:
    - Menggunakan `node:crypto` `scrypt` dengan parameter `N=32768 (2^15)`, `r=8`, `p=3` (~32 MiB, `maxmem: 64 MiB`), salt acak 16 byte, dan perbandingan waktu konstan `crypto.timingSafeEqual`.
@@ -27,7 +27,7 @@
    - **Anti Open Redirect & OWASP CSV Formula Injection**: Menggunakan `sanitizeRedirectTo`, `escapeCsvCell`, dan `_sanitizeCsvCell` pada seluruh ekspor CSV (laporan admin, hasil SQL, dan `/api/super-admin/audit/export`).
 6. **12-Factor & Rahasia**:
    - Tidak ada kredensial, secret, atau IP infrastruktur yang ditanamkan di dalam `src/` maupun `deploy/podman/Containerfile`.
-   - File `/etc/transport-reservation/app.env` wajib memiliki izin `chmod 600`.
+   - File `/etc/nusalaju/app.env` wajib memiliki izin `chmod 600`.
    - Aplikasi berjalan sebagai user non-root (`node`, UID `1000`) di dalam kontainer Podman.
 
 ## Melaporkan Kerentanan

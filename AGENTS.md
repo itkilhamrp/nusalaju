@@ -1,6 +1,6 @@
-# AGENTS.md — Single Source of Truth (`transport-reservation`)
+# AGENTS.md — Single Source of Truth (`nusalaju`)
 
-This file is the authoritative engineering contract for AI coding agents and human maintainers working on **Transport Reservation (`transport-reservation`)**.
+This file is the authoritative engineering contract for AI coding agents and human maintainers working on **Nusalaju (`nusalaju`)**.
 
 ## 1. Verified Tech Stack (2026)
 
@@ -92,7 +92,7 @@ To prevent accidental regressions ("whack-a-mole" bugs) when future AI agents or
    - Never statically import heavy optional browser decoders (like `jsqr`); load them on demand via `await import('jsqr')` so routes stay lean and tree-shaken.
    - Preload the LCP hero image (`<link rel="preload" as="image" href="/images/hero-transport.webp" type="image/webp" />` + `fetchpriority="high" decoding="async"`) and use `loading="lazy" decoding="async"` on below-the-fold and payment proof images.
 5. **Nusalaju Brand Identity, Traveloka Color Semantics, Inline Help Center & Real-Time SSE CS Chat (`v1.0.12`)**:
-   - **Brand Identity**: User-facing brand name is **`Nusalaju`** (`src/lib/components/ui/BrandLogo.svelte`, `static/favicon.svg`, `app.name` in `id.json`/`en.json`). Do NOT rename repository slugs, package names (`transport-reservation`), Podman Quadlet service names, or SPDX copyright headers.
+   - **Brand Identity**: User-facing brand name is **`Nusalaju`** (`src/lib/components/ui/BrandLogo.svelte`, `static/favicon.svg`, `app.name` in `id.json`/`en.json`). Do NOT rename repository slugs, package names (`nusalaju`), Podman Quadlet service names, or SPDX copyright headers.
    - **Color Semantics (WCAG 2.2 AA)**: Keep Konsta iOS Blue (`#0066CC`) for primary navigation/selection, use Traveloka-inspired Price & Primary Search CTA Orange (`--color-price: #c2410c`, hover `#9a3412`, `5.18:1` contrast on white) for fare/total figures and the hero search button, and keep the 4-column dark navy footer (`--color-footer-navy: #1c2930`). Never revert prices to low-contrast `#F96D01`.
    - **Help Center (`/support`)**: Must render inline searchable/expandable `<details>` FAQ answers sourced from `src/lib/domain/support-faq.ts` with 1-click ticket prefill. Never link Help Center topics back to `/guide#...` redirect loops.
    - **Real-Time CS Chat (SSE + PgBouncer Safety)**: `GET /api/support/[ticketCode]/stream` MUST enforce Auth + Anti-IDOR ownership checks, subscribe to `src/lib/server/realtime/support-hub.ts` for `<10ms` in-process push, and run a lightweight read-only DB sync (`4s` interval) + `20s` heartbeat with leak-free cleanup on `cancel()` / `request.signal.abort`. **NEVER** use PostgreSQL `LISTEN`/`NOTIFY` because production runs PgBouncer in `pool_mode = transaction`. Both `/support/[ticketCode]` and `/staff/support/[ticketCode]` MUST share `src/lib/components/support/SupportChatThread.svelte`.
@@ -125,6 +125,9 @@ To prevent accidental regressions ("whack-a-mole" bugs) when future AI agents or
 11. **Traveloka Full-Bleed `/search` Fix & Super Admin Pro (`v1.0.18`)**:
     - `AppShell.svelte` renders full-bleed `<main>` on both `/` and `/search` (0px layout shift); `LandingHeroSearch.svelte` removes all slideshow indicators/pause controls and uses Traveloka-style connected mode tabs.
     - Super Admin adds `/super-admin/security` (Maintenance Mode `503` with safe Super Admin bypass + live Rate-Limiter bucket inspection/clearing), PostgreSQL `pg_stat_activity` + Live Probe + SQL CSV/JSON export, inline password reset & safe `revokeAllOtherSessions` (`locals.sessionId` protected), `/api/super-admin/audit/export` (OWASP CSV Injection sanitized), traffic error filtering/reset, and 4 new Zero-RCE Shell commands (`ratelimit`, `maintenance`, `probe`, `routes`).
-12. **Full Documentation Sync, Podman Release + `gh` CLI & `super_admin` Bootstrap (`v1.0.19`)**:
+12. **Full Documentation Sync, Podman Release + `gh` CLI & `super_admin` Bootstrap (`v1.0.20`)**:
     - All 15 `.md` files are synchronized 1-to-1 with actual routes, 6 migrations (`001`–`006`), 34 `AppError` codes, `env.ts` (`BODY_SIZE_LIMIT=6M`, `DATA_DIR/payment-proofs`, `SUPPORT_*`), and `.github/workflows/build-podman-release.yml` (`gh workflow run`, `gh run watch`, `gh release download`).
     - `scripts/create-admin.ts` supports `--role admin|super_admin` (plus interactive prompt) while explicitly rejecting `--password` in CLI argv.
+13. **Separated `CHANGELOG.md`, Automated GitHub Release Notes & Full `nusalaju` Unification (`v1.0.20`)**:
+    - Release history lives in `CHANGELOG.md` (Keep a Changelog 1.1.0); `.github/workflows/build-podman-release.yml` extracts the matching version via `scripts/extract-changelog.mjs` and publishes it with `--notes-file`.
+    - Unified package name (`nusalaju`), Quadlet unit (`deploy/podman/nusalaju.container`), server paths (`/etc/nusalaju/app.env`, `/var/lib/nusalaju/data/payment-proofs`), OCI release assets (`nusalaju-vX.Y.Z.oci.tar.gz`), and `Nusalaju Contributors` SPDX headers while preserving immutable `migrations/001`–`006_*.sql` checksums.

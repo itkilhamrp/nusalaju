@@ -1,4 +1,4 @@
-// Copyright (C) 2026 Transport Reservation Contributors
+// Copyright (C) 2026 Nusalaju Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import fs from 'node:fs';
@@ -35,7 +35,7 @@ describe('v1.0.12 Nusalaju Branding, Help Center, Color Tokens & Real-Time SSE H
 		const appShell = readSrc('src/lib/components/ui/AppShell.svelte');
 		expect(appShell).toContain('BrandLogo');
 		expect(appShell).toContain('bg-[#1C2930]');
-		expect(appShell).toContain('v1.0.19');
+		expect(appShell).toContain('v1.0.20');
 	});
 
 	it('defines WCAG 2.2 AA Traveloka-style price orange (#C2410C) and footer navy (#1C2930)', () => {

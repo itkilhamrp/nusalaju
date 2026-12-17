@@ -1,4 +1,4 @@
-// Copyright (C) 2026 Transport Reservation Contributors
+// Copyright (C) 2026 Nusalaju Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { readFileSync } from 'node:fs';
@@ -34,7 +34,7 @@ describe('v1.0.18 Traveloka /search Full-Bleed Fix & Super Admin Pro Upgrade', (
 	it('keeps full-bleed layout on both / and /search and removes slideshow indicators', () => {
 		const appShell = readFileSync('src/lib/components/ui/AppShell.svelte', 'utf-8');
 		expect(appShell).toContain("pathname === '/' || pathname === '/search'");
-		expect(appShell).toContain('v1.0.19');
+		expect(appShell).toContain('v1.0.20');
 
 		const hero = readFileSync('src/lib/components/landing/LandingHeroSearch.svelte', 'utf-8');
 		expect(hero).not.toContain('togglePause');

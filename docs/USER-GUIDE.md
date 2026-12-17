@@ -1,6 +1,6 @@
 # Panduan Pengguna (`USER-GUIDE.md`)
 
-Panduan ini menjelaskan seluruh alur penggunaan **Nusalaju — Transport Reservation (`v1.0.19`)** untuk keempat peran aplikasi: **Pelanggan**, **Petugas Loket (`staff`)**, **Administrator (`admin`)**, dan **Super Admin (`super_admin`)**.
+Panduan ini menjelaskan seluruh alur penggunaan **Nusalaju (`v1.0.20`)** untuk keempat peran aplikasi: **Pelanggan**, **Petugas Loket (`staff`)**, **Administrator (`admin`)**, dan **Super Admin (`super_admin`)**.
 
 ## 1. Pelanggan (Penumpang)
 

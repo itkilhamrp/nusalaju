@@ -1,4 +1,4 @@
-// Copyright (C) 2026 Transport Reservation Contributors
+// Copyright (C) 2026 Nusalaju Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 /**

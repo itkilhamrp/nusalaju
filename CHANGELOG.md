@@ -1,0 +1,139 @@
+# Changelog — Nusalaju
+
+Seluruh perubahan penting pada proyek **Nusalaju** didokumentasikan pada berkas ini.
+Format ini mengikuti standar [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) dan [Semantic Versioning](https://semver.org/).
+
+Setiap kali workflow GitHub Actions **Build Podman Release** (`.github/workflows/build-podman-release.yml`) dijalankan, catatan rilis untuk versi terkait akan diekstrak secara otomatis dari berkas ini ke halaman **GitHub Releases**.
+
+## [1.0.20] - 2026-12-17
+
+### Ditambahkan
+- Memisahkan seluruh catatan rilis dari `README.md` ke berkas **`CHANGELOG.md`** tersendiri berstandar *Keep a Changelog 1.1.0*.
+- Menambahkan skrip `scripts/extract-changelog.mjs` (zero-dependency) dan integrasi otomatis pada `.github/workflows/build-podman-release.yml` agar setiap `gh release create` maupun `gh release edit` otomatis menampilkan isi `CHANGELOG.md` versi terkait via `--notes-file` (dengan *fallback* aman ke `--generate-notes`).
+- Menambahkan panduan migrasi layanan 5 langkah dari nama lama `transport-reservation` ke **`nusalaju`** di `docs/UPDATING.md` beserta deteksi otomatis unit lama pada `deploy/podman/update-from-release.sh`.
+
+### Diubah
+- **Unifikasi Penuh Identitas `nusalaju` di Seluruh Sistem**: Menyeragamkan nama paket (`package.json` → `nusalaju`), unit Podman Quadlet (`deploy/podman/nusalaju.container`), layanan systemd (`nusalaju`), jalur konfigurasi & data server (`/etc/nusalaju/app.env`, `/var/lib/nusalaju/data/payment-proofs`), arsip rilis OCI (`nusalaju-v1.0.20.oci.tar.gz` & `.sha256`), judul GitHub Release (`Nusalaju v1.0.20`), database dev (`nusalaju_dev` di `compose.yml`), `User-Agent` (`nusalaju/v1.0.20`), header lisensi SPDX (`Nusalaju Contributors`), serta seluruh 16 berkas Markdown (`.md`).
+- Merampingkan `README.md` agar fokus pada ringkasan arsitektur, mulai cepat, perintah `gh` CLI rilis, dan tautan dokumentasi.
+
+### Keamanan
+- Mempertahankan seluruh 6 berkas migrasi historis `migrations/001`–`006_*.sql` secara *byte-identical* (dengan dukungan kompatibilitas pada `scripts/license-tool.ts`) agar verifikasi checksum SHA-256 pada klaster PostgreSQL 18 Patroni HA eksisting tetap 100% aman saat upgrade.
+
+## [1.0.19] - 2026-12-17
+
+### Ditambahkan
+- Menambahkan panduan lengkap **Build Podman Release & GitHub CLI (`gh`)** (`gh workflow run`, `gh run watch`, `gh run view --log-failed`, `gh release download`) serta build/ekspor arsip OCI lokal di `docs/DEPLOYMENT.md` dan `docs/UPDATING.md`.
+- Menambahkan dukungan flag `--role admin|super_admin` dan pemilihan peran interaktif pada `scripts/create-admin.ts` untuk bootstrap akun produksi PostgreSQL.
+
+### Diubah
+- Menyelaraskan seluruh 15 berkas Markdown proyek dengan fitur aktual (`super_admin` 7 rute, 6 migrasi PostgreSQL, 34 *Error Code*, Hero Traveloka full-bleed, dan Live Chat CS 6-status).
+- Memperbaiki *drift* `ARG APP_VERSION`, `BODY_SIZE_LIMIT=6M`, direktori `/app/data/payment-proofs`, serta nama skrip aktual (`db:migrate`, `admin:create`).
+
+### Keamanan
+- Menolak argumen `--password` secara eksplisit pada `scripts/create-admin.ts` agar kata sandi tidak pernah terekspos di riwayat shell atau daftar proses OS.
+
+## [1.0.18] - 2026-12-17
+
+### Ditambahkan
+- **Super Admin Pro (`/super-admin/*`, 7 rute)**: Menambahkan `/super-admin/security` (**Mode Pemeliharaan `503` + `Retry-After: 300`** dengan bypass aman Super Admin & `/api/health`, inspeksi/reset **Rate Limiter** live, audit header HTTP), live `pg_stat_activity` + *Live Write-Read Probe* + ekspor SQL CSV/JSON di `/super-admin/database`, pencarian pengguna + reset sandi + *Emergency Revoke All Other Sessions* di `/super-admin/access`, ekspor audit `/api/super-admin/audit/export` (CSV/JSON aman *OWASP CSV Formula Injection*), filter error `4xx/5xx` & reset telemetri di `/super-admin/traffic`, serta 4 perintah baru *Zero-RCE Safe Shell* (`ratelimit`, `maintenance`, `probe`, `routes`).
+
+### Diubah
+- Menghapus seluruh indikator slideshow hero dan meningkatkan pemilih moda menjadi *connected tab strip* ala Traveloka pada `LandingHeroSearch.svelte`.
+
+### Diperbaiki
+- Memperbaiki bug layout `/search` pada `AppShell.svelte` agar `/` dan `/search` sama-sama menggunakan container *full-bleed* (`0px` *layout shift*).
+
+## [1.0.17] - 2026-12-17
+
+### Ditambahkan
+- Peran baru **`super_admin`** (`migrations/006_super_admin_role.sql`, akun demo `superadmin@demo.test`) terisolasi penuh pada `/super-admin/*` dan `/api/super-admin/*`.
+- Database & Inspektor SQL baca-saja (`SELECT`/`EXPLAIN`/`SHOW`, transaksi `READ ONLY`, `statement_timeout = '3000ms'`, batas 100 baris, redaksi `password_hash`/`token_hash`), telemetri HTTP live (ring buffer O(1) 1.000 sampel + `monitorEventLoopDelay`), *Zero-RCE Safe Shell*, tata kelola peran, dan pencabutan sesi global.
+
+### Keamanan
+- Penjaga *anti-privilege-escalation* (`403`) mencegah `admin` menyentuh akun `super_admin` serta penjaga `LAST_SUPER_ADMIN` (`409`).
+
+## [1.0.16] - 2026-12-16
+
+### Ditambahkan
+- Hero full-bleed bergaya Traveloka dengan 4 foto fotografi asli Indonesia dari Wikimedia Commons (WebP `768w`/`1600w`, atribusi di `ATTRIBUTION.md`), `static/robots.txt`, `/sitemap.xml` dinamis, dan `<html lang>` dinamis via `transformPageChunk`.
+
+### Diperbaiki
+- Hardening audit Live Chat CS: guard kepemilikan `reopenSupportTicketService`, reset `queuedAt` saat membalas tiket `resolved` tanpa petugas, guard `TICKET_CLOSED` pada `cancelTakeoverService`, sweeper 30 detik, guard `syncInFlight` SSE, dan batas `MAX_LISTENERS_PER_TICKET = 50`.
+
+## [1.0.15] - 2026-12-16
+
+### Ditambahkan
+- Migrasi aditif `migrations/005_support_attribution_and_requeue.sql` (`first_claimed_at`, `last_handled_by_staff_id`, `queued_at`) dan *Single Source of Truth* 6-status `getSupportAssignmentDisplayState()`.
+
+### Diperbaiki
+- Reset timer antrean 15 menit saat *requeue* (`release`), kelayakan CSAT untuk sesi yang pernah ditangani petugas sebelum dikembalikan ke antrean, serta penolakan *self-claim* (`403 SUPPORT_SELF_CLAIM_FORBIDDEN`).
+
+## [1.0.14] - 2026-12-16
+
+### Ditambahkan
+- Pembatasan 1 sesi Live Chat CS aktif per pelanggan (`migrations/004_support_session_automation.sql` + partial unique index `uq_support_one_active_per_user`).
+- Penutupan otomatis 15 menit antrean dan 5 menit konfirmasi selesai (`closedByRole: 'system'`) lengkap dengan hitung mundur langsung.
+- Alur konfirmasi ambil alih sesi dua arah antar petugas CS dengan eskalasi supervisor (`admin`) setelah 120 detik.
+
+### Diperbaiki
+- Status kontradiktif tiket ditutup tanpa petugas (`support.noAgentClosed`), perbaikan interpolasi `{agent}`, dan validasi parameter i18n pada `scripts/i18n-check.ts`.
+
+## [1.0.13] - 2026-12-16
+
+### Ditambahkan
+- Input nomor HP khusus angka real-time (`PhoneInput.svelte`), kasir tunai loket bebas ambigu (`CashPaymentBox.svelte`), serta perombakan Live Chat CS (`migrations/003_support_live_session.sql`) dengan kepemilikan agen eksklusif, timeline event sistem, transkrip read-only, dan survei CSAT 1–5 bintang.
+
+## [1.0.12] - 2026-12-16
+
+### Ditambahkan
+- Identitas merek **Nusalaju** (`BrandLogo.svelte`, warna harga `#C2410C` WCAG 2.2 AA, footer 4 kolom `#1C2930`), Pusat Bantuan inline `/support`, dan obrolan CS real-time via SSE aman PgBouncer (`support-hub.ts`, tanpa `LISTEN/NOTIFY`).
+
+## [1.0.11] - 2026-12-16
+
+### Diubah & Diperbaiki
+- Perbaikan *double focus outline* (`@layer base` Tailwind v4 + Konsta UI iOS), pemilih bahasa dropdown berbendera (`LanguageSwitcher.svelte`), penghapusan scrollbar horizontal mobile (`.no-scrollbar`), *dynamic import* `jsqr`, serta cache aset statis 7 hari.
+
+## [1.0.10] - 2026-12-16
+
+### Ditambahkan
+- Tombol salin 1-klik (`CopyCodeButton.svelte`), pemindai QR lintas perangkat (`QrCameraScanner.svelte`), Pusat Bantuan & CS (`migrations/002_support_tickets.sql`), serta komponen halaman utama modular (`src/lib/components/landing/`).
+
+## [1.0.8] - 2026-12-16
+
+### Diperbaiki
+- Perbaikan panel denah kursi armada `/admin/vehicles` agar tetap terbuka secara *in-place* saat toggle kursi, penambahan mode batch pilih banyak (`Shift+Click`), dan notifikasi `AdminToast.svelte`.
+
+## [1.0.7] - 2026-12-16
+
+### Ditambahkan & Keamanan
+- Sinkronisasi alur lintas peran tanpa jalan buntu `403`, *sliding-window rate limiter*, header keamanan HTTP OWASP, penyembunyian IP internal Patroni di `/api/health` publik, serta rilis otomatis `:latest` + `update-from-release.sh`.
+
+## [1.0.6] - 2026-12-16
+
+### Ditambahkan
+- Shell navigasi terpadu `AdminShell` & `StaffShell`, preset armada & inspektor kursi visual, serta overhaul panel `/admin/**` dan `/staff/**`.
+
+## [1.0.5] - 2026-12-16
+
+### Ditambahkan
+- `AccountShell`, `PasswordInput` aksesibel, validasi konfirmasi kata sandi, strip tanggal cepat 8 slot, dan pembaruan `/guide`.
+
+## [1.0.4] - 2026-12-16
+
+### Ditambahkan
+- Komponen `JourneyTimeline`, halaman `/guide` dinamis, serta workflow `.github/workflows/ci.yml` dan `.github/workflows/build-podman-release.yml`.
+
+## [1.0.3] - 2026-12-16
+
+### Diubah
+- Standar kontras WCAG 2.2 AA (`#0066CC`), pencarian lengkap (urutan, filter waktu/kelas), *sticky mobile bottom bar*, dan E-Boarding Pass.
+
+## [1.0.2] - 2026-12-16
+
+### Diperbaiki
+- Perbaikan penjualan loket tunai, check-in fleksibel (kode tiket 12 karakter & kode booking 8 karakter), dan kejelasan label moda transportasi.
+
+## [1.0.1] - 2026-12-16
+
+### Ditambahkan & Diperbaiki
+- Perbaikan SSR/CSR awal, `BookingStepper` 4 tahap, halaman `/guide`, dan konversi otomatis bukti transfer ke WebP (`sharp`, strip EXIF/GPS).

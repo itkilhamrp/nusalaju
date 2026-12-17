@@ -1,7 +1,7 @@
-<!-- Copyright (C) 2026 Transport Reservation Contributors -->
+<!-- Copyright (C) 2026 Nusalaju Contributors -->
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
-# Atribusi Fotografi Asli — Nusalaju Transport Reservation
+# Atribusi Fotografi Asli — Nusalaju
 
 Seluruh foto latar belakang hero pada halaman utama (`/`) dan pencarian (`/search`) di `static/images/hero/` adalah **fotografi dunia nyata (non-AI)** yang bersumber dari **Wikimedia Commons** dengan lisensi terbuka Creative Commons, dioptimalkan secara lokal ke format WebP responsif (`768w` dan `1600w`) demi performa Core Web Vitals (LCP/CLS) dan kepatuhan *Content Security Policy* (`img-src 'self'`). Foto-foto ini ditampilkan dalam animasi crossfade mulus 6 detik tanpa indikator slideshow dan menghormati preferensi sistem `prefers-reduced-motion: reduce`.
 

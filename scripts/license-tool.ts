@@ -1,4 +1,4 @@
-// Copyright (C) 2026 Transport Reservation Contributors
+// Copyright (C) 2026 Nusalaju Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { execFileSync } from 'node:child_process';
@@ -13,8 +13,12 @@ const HEADER_LINES = fs
 	.split(/\r?\n/)
 	.map((l) => l.trim());
 
+// Immutable historical SQL migrations preserve their original SHA-256 checksums
+const LEGACY_MIGRATION_COPYRIGHT = 'Copyright (C) 2026 Transport Reservation Contributors';
+
 const IGNORE_DIRS = new Set([
-	'.git', 'pnpm-lock.yaml',
+	'.git',
+	'pnpm-lock.yaml',
 	'.svelte-kit',
 	'node_modules',
 	'build',
@@ -71,9 +75,15 @@ function formatHeader(ext: string): string {
 	return HEADER_LINES.map((l) => `${style.prefix}${l}`).join('\n') + '\n\n';
 }
 
-function hasValidHeader(content: string): boolean {
+function hasValidHeader(content: string, relPath: string): boolean {
 	const head = content.slice(0, 600);
-	return HEADER_LINES.every((line) => head.includes(line));
+	if (HEADER_LINES.every((line) => head.includes(line))) {
+		return true;
+	}
+	if (relPath.startsWith(`migrations${path.sep}`) || relPath.startsWith('migrations/')) {
+		return head.includes(LEGACY_MIGRATION_COPYRIGHT) && head.includes('SPDX-License-Identifier: AGPL-3.0-or-later');
+	}
+	return false;
 }
 
 function main(): void {
@@ -98,6 +108,8 @@ function main(): void {
 			'-ignore',
 			'release-assets/**',
 			'-ignore',
+			'migrations/**',
+			'-ignore',
 			'**/*.json',
 			'-ignore',
 			'**/*.md',
@@ -115,11 +127,12 @@ function main(): void {
 	const missing: string[] = [];
 
 	for (const file of files) {
+		const relPath = path.relative(ROOT, file);
 		const content = fs.readFileSync(file, 'utf8');
-		if (hasValidHeader(content)) continue;
+		if (hasValidHeader(content, relPath)) continue;
 
 		if (mode === 'check') {
-			missing.push(path.relative(ROOT, file));
+			missing.push(relPath);
 			continue;
 		}
 
@@ -133,7 +146,7 @@ function main(): void {
 		} else {
 			fs.writeFileSync(file, `${header}${content}`, 'utf8');
 		}
-		console.log(`Added header: ${path.relative(ROOT, file)}`);
+		console.log(`Added header: ${relPath}`);
 	}
 
 	if (mode === 'check' && missing.length > 0) {
