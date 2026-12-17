@@ -5,6 +5,14 @@ Format ini mengikuti standar [Keep a Changelog 1.1.0](https://keepachangelog.com
 
 Setiap kali workflow GitHub Actions **Build Podman Release** (`.github/workflows/build-podman-release.yml`) dijalankan, catatan rilis untuk versi terkait akan diekstrak secara otomatis dari berkas ini ke halaman **GitHub Releases**.
 
+## [1.0.22] - 2026-12-17
+
+### Diperbaiki
+- Memperbaiki kegagalan `curl: (22) 404` saat mengunduh template env dari GitHub Releases: GitHub secara otomatis menambahkan awalan `default` pada aset yang dimulai dengan tanda titik (`.env.*.example` → `default.env.*.example`). Workflow `.github/workflows/build-podman-release.yml` kini menerbitkan aset tanpa titik awal (**`env.patroni-ha.example`** dan **`env.universal.example`**) sehingga URL `curl -fsSLO` 100% deterministik dan tidak dimutasi GitHub.
+
+### Diubah
+- Memperbarui `docs/DEPLOYMENT.md`, `docs/UPDATING.md`, `docs/TROUBLESHOOTING.md` (menambah Bagian 15), `README.md`, dan metadata versi seluruh proyek ke **`v1.0.22`**.
+
 ## [1.0.21] - 2026-12-17
 
 ### Ditambahkan

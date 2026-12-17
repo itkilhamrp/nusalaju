@@ -16,10 +16,10 @@
 #      sudo ./update-from-release.sh --resolve-latest owner/repo
 #
 #   4. Versi tertentu (pinned SemVer):
-#      sudo ./update-from-release.sh v1.0.21 owner/repo
+#      sudo ./update-from-release.sh v1.0.22 owner/repo
 #
 #   5. Offline dari arsip .oci.tar.gz + .sha256:
-#      sudo ./update-from-release.sh --offline /path/to/nusalaju-v1.0.21.oci.tar.gz
+#      sudo ./update-from-release.sh --offline /path/to/nusalaju-v1.0.22.oci.tar.gz
 
 set -euo pipefail
 
@@ -36,8 +36,8 @@ Penggunaan:
   $0 <owner/repo>                                # Tarik versi terbaru (:latest) dari GHCR
   $0 latest <owner/repo>                         # Tarik versi terbaru (:latest) dari GHCR
   $0 --resolve-latest <owner/repo>               # Cari tag rilis terbaru via GitHub API & kunci versi
-  $0 <vX.Y.Z> <owner/repo>                       # Tarik & kunci ke versi tertentu (contoh: v1.0.21)
-  $0 --offline /path/to/nusalaju-v1.0.21.oci.tar.gz # Muat image dari file arsip offline
+  $0 <vX.Y.Z> <owner/repo>                       # Tarik & kunci ke versi tertentu (contoh: v1.0.22)
+  $0 --offline /path/to/nusalaju-v1.0.22.oci.tar.gz # Muat image dari file arsip offline
 EOF
 }
 
@@ -114,7 +114,7 @@ elif [[ $# -eq 2 ]]; then
     exit 1
   fi
   if [[ "${VERSION}" != "latest" && ! "${VERSION}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.]+)?$ ]]; then
-    echo "ERROR: Tag versi tidak valid: ${VERSION}. Gunakan 'latest' atau SemVer seperti 'v1.0.21'." >&2
+    echo "ERROR: Tag versi tidak valid: ${VERSION}. Gunakan 'latest' atau SemVer seperti 'v1.0.22'." >&2
     usage
     exit 1
   fi

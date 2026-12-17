@@ -127,8 +127,8 @@ jobs:
             deploy/podman/nusalaju.container \
             > release-assets/nusalaju.container
           grep -q "^Image=${IMAGE_LATEST}$" release-assets/nusalaju.container
-          cp deploy/podman/.env.patroni-ha.example release-assets/.env.patroni-ha.example
-          cp deploy/podman/.env.universal.example release-assets/.env.universal.example
+          cp deploy/podman/.env.patroni-ha.example release-assets/env.patroni-ha.example
+          cp deploy/podman/.env.universal.example release-assets/env.universal.example
           cp deploy/podman/update-from-release.sh release-assets/update-from-release.sh
           chmod +x release-assets/update-from-release.sh
           ls -la release-assets
@@ -152,8 +152,8 @@ jobs:
             "release-assets/nusalaju-${VERSION}.oci.tar.gz"
             "release-assets/nusalaju-${VERSION}.oci.tar.gz.sha256"
             "release-assets/nusalaju.container"
-            "release-assets/.env.patroni-ha.example"
-            "release-assets/.env.universal.example"
+            "release-assets/env.patroni-ha.example"
+            "release-assets/env.universal.example"
             "release-assets/update-from-release.sh"
           )
           if gh release view "${VERSION}" >/dev/null 2>&1; then

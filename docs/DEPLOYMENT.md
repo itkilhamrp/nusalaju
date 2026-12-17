@@ -1,6 +1,6 @@
 # Panduan Deployment & Build Podman Release (`DEPLOYMENT.md`)
 
-Panduan ini disusun secara berurutan dari nol (**tanpa perlu `git clone` di server**) untuk membangun rilis OCI **Nusalaju (`v1.0.21`)** via **GitHub Actions (`Build Podman Release`) + GitHub CLI (`gh`)**, lalu memasangnya di server **AlmaLinux 9.9 Minimal** (`pg-app-01`, contoh IP `192.168.130.35`, port `3000`) yang terhubung ke klaster **PostgreSQL 18 Patroni HA + PgBouncer + Keepalived VIP** (`192.168.130.30:6432`) maupun server PostgreSQL tunggal.
+Panduan ini disusun secara berurutan dari nol (**tanpa perlu `git clone` di server**) untuk membangun rilis OCI **Nusalaju (`v1.0.22`)** via **GitHub Actions (`Build Podman Release`) + GitHub CLI (`gh`)**, lalu memasangnya di server **AlmaLinux 9.9 Minimal** (`pg-app-01`, contoh IP `192.168.130.35`, port `3000`) yang terhubung ke klaster **PostgreSQL 18 Patroni HA + PgBouncer + Keepalived VIP** (`192.168.130.30:6432`) maupun server PostgreSQL tunggal.
 
 > **Penting — Perhatikan Lokasi Eksekusi Perintah**:
 > - **`[LAPTOP DEV]`** → dijalankan di komputer pengembang yang memiliki repositori Git & GitHub CLI (`gh`).
@@ -13,7 +13,7 @@ Panduan ini disusun secara berurutan dari nol (**tanpa perlu `git clone` di serv
 | Jalur | Cocok Untuk | Butuh `git clone` di Server? | Butuh Login GHCR? |
 | --- | --- | --- | --- |
 | **Opsi 5A — Online GHCR `:latest` + Auto-Update** *(Direkomendasikan)* | Server punya internet & ingin pembaruan otomatis | **Tidak** | Tidak (jika package GHCR *Public*); Ya jika *Private* |
-| **Opsi 5B — Online GHCR Pinned SemVer (`:v1.0.21`)** | Server punya internet & ingin mengunci versi persis | **Tidak** | Tidak (jika *Public*); Ya jika *Private* |
+| **Opsi 5B — Online GHCR Pinned SemVer (`:v1.0.22`)** | Server punya internet & ingin mengunci versi persis | **Tidak** | Tidak (jika *Public*); Ya jika *Private* |
 | **Opsi 5C — Arsip `.oci.tar.gz` (Offline / Air-Gapped)** | Server tanpa internet atau tanpa login GHCR | **Tidak** | **Tidak** |
 | **Bagian 3 — Build Lokal dari Source Code** | Membangun image langsung tanpa GitHub Actions | Ya | **Tidak** |
 
@@ -26,8 +26,8 @@ Workflow `.github/workflows/build-podman-release.yml` otomatis menjalankan selur
 1. `nusalaju-<version>.oci.tar.gz` — Arsip image OCI siap `podman load` (instalasi offline/tanpa GHCR).
 2. `nusalaju-<version>.oci.tar.gz.sha256` — Checksum SHA-256 arsip OCI.
 3. `nusalaju.container` — Unit Podman Quadlet (baris `Image=` sudah otomatis terisi `ghcr.io/<owner>/<repo>:latest` oleh CI).
-4. `.env.patroni-ha.example` — Template variabel lingkungan Patroni HA + PgBouncer.
-5. `.env.universal.example` — Template variabel lingkungan PostgreSQL tunggal (non-Patroni).
+4. `env.patroni-ha.example` — Template variabel lingkungan Patroni HA + PgBouncer.
+5. `env.universal.example` — Template variabel lingkungan PostgreSQL tunggal (non-Patroni).
 6. `update-from-release.sh` — Skrip upgrade aman dengan *backup* & *auto-rollback*.
 
 ### Prasyarat di GitHub & Laptop Dev
@@ -43,8 +43,8 @@ Workflow `.github/workflows/build-podman-release.yml` otomatis menjalankan selur
 ### Cara 1 — Memicu Build Manual via `gh workflow run` (Direkomendasikan)
 
 ```bash
-# 1. Memicu workflow (memakai versi dari package.json, atau tentukan -f version=v1.0.21)
-gh workflow run build-podman-release.yml --ref main -f version=v1.0.21
+# 1. Memicu workflow (memakai versi dari package.json, atau tentukan -f version=v1.0.22)
+gh workflow run build-podman-release.yml --ref main -f version=v1.0.22
 
 # 2. Memantau build secara real-time hingga selesai
 RUN_ID=$(gh run list --workflow=build-podman-release.yml --limit 1 --json databaseId --jq '.[0].databaseId')
@@ -54,14 +54,14 @@ gh run watch "$RUN_ID" --exit-status
 gh run view "$RUN_ID" --log-failed
 
 # 4. Pastikan 6 aset rilis & catatan changelog sudah terbit
-gh release view v1.0.21
+gh release view v1.0.22
 ```
 
 ### Cara 2 — Memicu Build Otomatis via Git Tag (`v*`)
 
 ```bash
-git tag -a v1.0.21 -m "Release v1.0.21"
-git push origin v1.0.21
+git tag -a v1.0.22 -m "Release v1.0.22"
+git push origin v1.0.22
 ```
 
 ---
@@ -90,15 +90,15 @@ Tetapkan nama repositori GitHub Anda (huruf kecil) dan versi rilis sekali saja p
 
 ```bash
 export GH_REPO="owner/repo"   # GANTI dengan owner/repo GitHub Anda (contoh: itkilhamrp/nusalaju)
-export APP_VER="v1.0.21"
+export APP_VER="v1.0.22"
 
 mkdir -p /tmp/nusalaju-release
 cd /tmp/nusalaju-release
 
 # Unduh unit Quadlet, template env, dan skrip upgrade dari GitHub Releases
 curl -fsSLO "https://github.com/${GH_REPO}/releases/download/${APP_VER}/nusalaju.container"
-curl -fsSLO "https://github.com/${GH_REPO}/releases/download/${APP_VER}/.env.patroni-ha.example"
-curl -fsSLO "https://github.com/${GH_REPO}/releases/download/${APP_VER}/.env.universal.example"
+curl -fsSLO "https://github.com/${GH_REPO}/releases/download/${APP_VER}/env.patroni-ha.example"
+curl -fsSLO "https://github.com/${GH_REPO}/releases/download/${APP_VER}/env.universal.example"
 curl -fsSLO "https://github.com/${GH_REPO}/releases/download/${APP_VER}/update-from-release.sh"
 
 ls -la /tmp/nusalaju-release
@@ -108,8 +108,8 @@ ls -la /tmp/nusalaju-release
 > Unduh seluruh 6 aset dari `[LAPTOP DEV]` lalu salin ke server dengan `scp`:
 > ```bash
 > # Jalankan di [LAPTOP DEV]:
-> gh release download v1.0.21 -D ./release-v1.0.21
-> scp -r ./release-v1.0.21/* root@192.168.130.35:/tmp/nusalaju-release/
+> gh release download v1.0.22 -D ./release-v1.0.22
+> scp -r ./release-v1.0.22/* root@192.168.130.35:/tmp/nusalaju-release/
 > ```
 > Setelah file masuk ke `/tmp/nusalaju-release` di server, lanjutkan ke Langkah 3 seperti biasa.
 
@@ -124,10 +124,10 @@ sudo chown -R 1000:1000 /var/lib/nusalaju/data
 
 ### Langkah 4 — Pasang & Isi Konfigurasi `/etc/nusalaju/app.env`
 
-Salin template yang sudah diunduh di `/tmp/nusalaju-release/` (pilih `.env.patroni-ha.example` untuk Patroni HA + PgBouncer, atau `.env.universal.example` untuk PostgreSQL tunggal):
+Salin template yang sudah diunduh di `/tmp/nusalaju-release/` (pilih `env.patroni-ha.example` untuk Patroni HA + PgBouncer, atau `env.universal.example` untuk PostgreSQL tunggal):
 
 ```bash
-sudo cp /tmp/nusalaju-release/.env.patroni-ha.example /etc/nusalaju/app.env
+sudo cp /tmp/nusalaju-release/env.patroni-ha.example /etc/nusalaju/app.env
 sudo chmod 600 /etc/nusalaju/app.env
 ```
 
@@ -177,7 +177,7 @@ sudo systemctl start nusalaju
 sudo systemctl enable --now podman-auto-update.timer
 ```
 
-#### Opsi 5B — Online dari GHCR Terkunci ke Versi Tertentu (Pinned SemVer `v1.0.21`)
+#### Opsi 5B — Online dari GHCR Terkunci ke Versi Tertentu (Pinned SemVer `v1.0.22`)
 
 ```bash
 sudo cp /tmp/nusalaju-release/nusalaju.container /etc/containers/systemd/nusalaju.container
@@ -233,7 +233,7 @@ sudo podman ps --filter name=nusalaju
 curl -sS http://127.0.0.1:3000/api/health
 ```
 
-Saat pertama kali menyala dengan `RUN_MIGRATIONS_ON_START=true`, aplikasi otomatis menjalankan 6 migrasi PostgreSQL idempoten (`001_init.sql` hingga `006_super_admin_role.sql`) dengan *advisory lock*. Respons sehat akan menampilkan `"ok":true` dan `"version":"v1.0.21"`.
+Saat pertama kali menyala dengan `RUN_MIGRATIONS_ON_START=true`, aplikasi otomatis menjalankan 6 migrasi PostgreSQL idempoten (`001_init.sql` hingga `006_super_admin_role.sql`) dengan *advisory lock*. Respons sehat akan menampilkan `"ok":true` dan `"version":"v1.0.22"`.
 
 Jika layanan belum menyala, periksa log langsung dengan:
 
@@ -272,14 +272,14 @@ Jika Anda ingin membangun image OCI langsung dari source code (misalnya di mesin
 
 ```bash
 podman build --format docker \
-  --build-arg APP_VERSION=v1.0.21 \
+  --build-arg APP_VERSION=v1.0.22 \
   -f deploy/podman/Containerfile \
-  -t localhost/nusalaju:v1.0.21 \
+  -t localhost/nusalaju:v1.0.22 \
   -t localhost/nusalaju:latest \
   .
 
 # Opsional: ekspor arsip OCI terkompresi + checksum SHA-256 untuk server offline (Opsi 5C)
-podman save --format oci-archive localhost/nusalaju:v1.0.21 \
-  | gzip -9 > nusalaju-v1.0.21.oci.tar.gz
-sha256sum nusalaju-v1.0.21.oci.tar.gz > nusalaju-v1.0.21.oci.tar.gz.sha256
+podman save --format oci-archive localhost/nusalaju:v1.0.22 \
+  | gzip -9 > nusalaju-v1.0.22.oci.tar.gz
+sha256sum nusalaju-v1.0.22.oci.tar.gz > nusalaju-v1.0.22.oci.tar.gz.sha256
 ```
