@@ -30,7 +30,7 @@ describe('v1.0.23 Startup Migrations Wiring & Schema-Aware Health Check', () => 
 
 		let attempts = 0;
 		const delays: number[] = [];
-		const applied = await runStartupMigrationsWithRetry('postgres://demo@127.0.0.1:5432/app_db', {
+		const applied = await runStartupMigrationsWithRetry('postgres://demo@127.0.0.1:5432/nusalaju_db', {
 			maxAttempts: 4,
 			baseDelayMs: 100,
 			sleepFn: async (ms) => {
@@ -51,7 +51,7 @@ describe('v1.0.23 Startup Migrations Wiring & Schema-Aware Health Check', () => 
 
 		let permAttempts = 0;
 		await expect(
-			runStartupMigrationsWithRetry('postgres://demo@127.0.0.1:5432/app_db', {
+			runStartupMigrationsWithRetry('postgres://demo@127.0.0.1:5432/nusalaju_db', {
 				maxAttempts: 4,
 				baseDelayMs: 50,
 				sleepFn: async () => {},

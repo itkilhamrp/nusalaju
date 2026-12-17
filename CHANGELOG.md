@@ -5,6 +5,17 @@ Format ini mengikuti standar [Keep a Changelog 1.1.0](https://keepachangelog.com
 
 Setiap kali workflow GitHub Actions **Build Podman Release** (`.github/workflows/build-podman-release.yml`) dijalankan, catatan rilis untuk versi terkait akan diekstrak secara otomatis dari berkas ini ke halaman **GitHub Releases**.
 
+## [1.0.24] - 2026-12-17
+
+### Diubah
+- **Unifikasi Nama Database ke `nusalaju_db` & `nusalaju_db_ro`**: Mengganti penamaan database generik `app_db` / `app_db_ro` / `app_user` di `deploy/podman/.env.patroni-ha.example`, `deploy/podman/.env.universal.example`, `docs/DEPLOYMENT.md`, `docs/CONFIGURATION.md`, `docs/ARCHITECTURE.md`, dan unit test menjadi `nusalaju_db` (Read-Write Primary) dan `nusalaju_db_ro` (Read-Only Replica PgBouncer), lengkap dengan panduan pembuatan database baru serta migrasi aman (`ALTER DATABASE app_db RENAME TO nusalaju_db`) tanpa menyentuh file migrasi historis `migrations/001`–`006_*.sql`.
+- **Prioritas Header `CF-Connecting-IP` pada Rate Limiter**: Memperbarui `getClientIp()` di `src/lib/server/security/rate-limit.ts` untuk memprioritaskan header otoritatif `CF-Connecting-IP` sebelum `X-Forwarded-For` dan `X-Real-IP` agar proteksi rate limit tetap akurat dan tahan *spoofing* di belakang Cloudflare Tunnel.
+
+### Ditambahkan
+- **Panduan Lengkap Publikasi Online Cloudflare Tunnel (`docs/CLOUDFLARE-TUNNEL.md`)**: Menambahkan dokumentasi langkah demi langkah yang ramah pemula untuk mengonlinekan Nusalaju di AlmaLinux 9.9 (`pg-app-01`) via HTTPS Cloudflare Tunnel (`cloudflared`) tanpa membuka port publik, mencakup instalasi RPM resmi Cloudflare, layanan `systemd` via token dashboard, konfigurasi `ORIGIN` + `PROTOCOL_HEADER` + `HOST_HEADER` + `ADDRESS_HEADER` untuk SvelteKit `adapter-node`, perlindungan Live Chat SSE dari cache, dan verifikasi end-to-end.
+- **Troubleshooting Bagian 17 & 18 (`docs/TROUBLESHOOTING.md`)**: Menambahkan solusi untuk galat `FATAL: database "nusalaju_db" does not exist` / PgBouncer `No such database` serta pemecahan masalah Cloudflare Tunnel (`403 CSRF`, `502 Bad Gateway`, `ERR_TOO_MANY_REDIRECTS`, dan port outbound `7844`).
+- **Pengujian Otomatis (`tests/unit/v124-nusalaju-db-cloudflare.test.ts`)**: Menambahkan verifikasi regresi untuk unifikasi `nusalaju_db`, prioritas `CF-Connecting-IP`, kelengkapan panduan `docs/CLOUDFLARE-TUNNEL.md`, dan ekstraksi catatan rilis `v1.0.24`.
+
 ## [1.0.23] - 2026-12-17
 
 ### Diperbaiki

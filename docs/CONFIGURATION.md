@@ -7,8 +7,8 @@ Seluruh variabel lingkungan dibaca dan divalidasi secara terpusat di `src/lib/se
 | Variabel | Wajib | Default | Keterangan |
 | --- | --- | --- | --- |
 | `DATA_SOURCE` | Ya (produksi: `postgres`) | `memory` | Driver penyimpanan: `memory` (dev/demo lokal) atau `postgres` (produksi). Di `NODE_ENV=production`, startup menolak fallback ke `memory`. |
-| `DATABASE_URL` | Ya (jika `postgres`) | — | Connection string PostgreSQL Read-Write (Primary / VIP PgBouncer `app_db`). Mendukung `DATABASE_URL_FILE`. |
-| `DATABASE_URL_RO` | Tidak | — | Connection string PostgreSQL Read-Only (Replica / VIP PgBouncer `app_db_ro`). Jika kosong atau gagal, fallback otomatis ke `DATABASE_URL`. |
+| `DATABASE_URL` | Ya (jika `postgres`) | — | Connection string PostgreSQL Read-Write (Primary / VIP PgBouncer `nusalaju_db`). Mendukung `DATABASE_URL_FILE`. |
+| `DATABASE_URL_RO` | Tidak | — | Connection string PostgreSQL Read-Only (Replica / VIP PgBouncer `nusalaju_db_ro`). Jika kosong atau gagal, fallback otomatis ke `DATABASE_URL`. |
 | `DB_PREPARE` | Tidak | `false` | **Wajib `false`** saat memakai PgBouncer `pool_mode = transaction`. |
 | `DB_POOL_MAX` | Tidak | `10` | Jumlah maksimum koneksi per pool (`postgres.js`). |
 | `DB_CONNECT_TIMEOUT` | Tidak | `10` | Timeout koneksi awal database (detik). |
@@ -40,4 +40,15 @@ Seluruh variabel lingkungan dibaca dan divalidasi secara terpusat di `src/lib/se
 | `PORT` | `3000` | Port HTTP aplikasi (berdampingan aman dengan Zabbix di port `8080`). |
 | `BODY_SIZE_LIMIT` | `6M` | Batas ukuran body HTTP (mendukung unggah bukti transfer hingga 5 MB yang otomatis dikonversi ke WebP). |
 | `DATA_DIR` | `/app/data` | Direktori persisten di dalam kontainer; bukti pembayaran disimpan pada `/app/data/payment-proofs`. |
-| `APP_VERSION` | `v1.0.23` | Versi aplikasi hasil `ARG APP_VERSION` saat build image Podman. |
+| `APP_VERSION` | `v1.0.24` | Versi aplikasi hasil `ARG APP_VERSION` saat build image Podman. |
+
+## Variabel Reverse Proxy & Cloudflare Tunnel (`@sveltejs/adapter-node`)
+
+Tambahkan variabel berikut pada `/etc/nusalaju/app.env` saat mempublikasikan aplikasi di balik **Cloudflare Tunnel** (lihat [docs/CLOUDFLARE-TUNNEL.md](CLOUDFLARE-TUNNEL.md)):
+
+| Variabel | Rekomendasi Cloudflare Tunnel | Keterangan |
+| --- | --- | --- |
+| `ORIGIN` | `https://nusalaju.domainanda.com` | Domain publik HTTPS (tanpa `/` di akhir). Mengaktifkan proteksi CSRF, cookie `Secure`, HSTS, dan konteks aman kamera QR. |
+| `PROTOCOL_HEADER` | `x-forwarded-proto` | Header protokol dari proxy tepercaya agar `adapter-node` mengenali skema `https`. |
+| `HOST_HEADER` | `x-forwarded-host` | Header host publik dari proxy tepercaya. |
+| `ADDRESS_HEADER` | `cf-connecting-ip` | Header IP pengunjung asli dari Cloudflare Edge (juga diprioritaskan otomatis oleh *rate limiter* Nusalaju). |

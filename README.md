@@ -1,9 +1,9 @@
-# Nusalaju (`v1.0.23`)
+# Nusalaju (`v1.0.24`)
 
 **Nusalaju** adalah aplikasi web reservasi tiket & kursi transportasi point-to-point (**bus**, **shuttle**, **kereta**, **kapal feri**) dengan denah kursi bernomor, pembayaran transfer bank manual + verifikasi loket FIFO, penjualan tunai loket (*walk-in*), e-boarding pass QR code, check-in kamera lintas perangkat, Live Chat CS real-time (SSE), konsol akar sistem **Super Admin Pro**, serta integrasi native **PostgreSQL 18 Patroni HA + PgBouncer + Keepalived VIP** di **AlmaLinux 9.9 Minimal** (Podman Quadlet).
 
 - **Lisensi**: GNU AGPL-3.0-or-later (`LICENSE`) dengan header otomatis kompatibel Google `addlicense` (`SPDX-License-Identifier: AGPL-3.0-or-later`).
-- **Versi**: `v1.0.23` — Lihat riwayat perubahan lengkap di **[CHANGELOG.md](CHANGELOG.md)**.
+- **Versi**: `v1.0.24` — Lihat riwayat perubahan lengkap di **[CHANGELOG.md](CHANGELOG.md)**.
 - **Stack**: SvelteKit 3 (`@sveltejs/kit@3`), Svelte 5 (Runes), Konsta UI v5 (iOS `#0066CC` + `#C2410C` WCAG 2.2 AA), Tailwind CSS v4, TypeScript 6, Node.js `>= 22.17`, PostgreSQL 18 (`postgres.js`), Zod v4, Vitest v5.
 
 ## Mulai Cepat (Mode Memori — Tanpa PostgreSQL)
@@ -26,6 +26,7 @@ Buka `http://localhost:5173`. Secara default (`DATA_SOURCE=memory`), aplikasi me
 
 - [Catatan Perubahan (Changelog)](CHANGELOG.md)
 - [Panduan Deployment & Build Podman Release (AlmaLinux 9.9 + Patroni HA + `gh` CLI)](docs/DEPLOYMENT.md)
+- [Panduan Online HTTPS dengan Cloudflare Tunnel (`cloudflared`)](docs/CLOUDFLARE-TUNNEL.md)
 - [Panduan Upgrade, Migrasi Layanan & Rollback](docs/UPDATING.md)
 - [Referensi Konfigurasi Variabel Lingkungan](docs/CONFIGURATION.md)
 - [Panduan Pengguna (Penumpang, Petugas Loket, Admin, Super Admin)](docs/USER-GUIDE.md)
@@ -57,14 +58,14 @@ Workflow `.github/workflows/build-podman-release.yml` dapat dipicu otomatis lewa
 
 ```bash
 # Memicu Build Podman Release (otomatis memakai versi package.json atau tentukan tag SemVer)
-gh workflow run build-podman-release.yml --ref main -f version=v1.0.23
+gh workflow run build-podman-release.yml --ref main -f version=v1.0.24
 
 # Memantau progres build secara langsung hingga selesai
 RUN_ID=$(gh run list --workflow=build-podman-release.yml --limit 1 --json databaseId --jq '.[0].databaseId')
 gh run watch "$RUN_ID" --exit-status
 
-# Mengunduh 6 aset GitHub Release (nusalaju-v1.0.23.oci.tar.gz, .sha256, nusalaju.container, .env, update-from-release.sh)
-gh release download v1.0.23 -D ./release-v1.0.23
+# Mengunduh 6 aset GitHub Release (nusalaju-v1.0.24.oci.tar.gz, .sha256, nusalaju.container, .env, update-from-release.sh)
+gh release download v1.0.24 -D ./release-v1.0.24
 ```
 
 Panduan lengkap build lokal Podman, instalasi Quadlet AlmaLinux 9.9 (`/etc/nusalaju/app.env`), dan *auto-rollback* tersedia di [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) dan [docs/UPDATING.md](docs/UPDATING.md).

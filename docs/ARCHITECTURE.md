@@ -32,7 +32,8 @@ Seluruh migrasi dijalankan otomatis saat startup (`RUN_MIGRATIONS_ON_START=true`
 ## 3. Mekanisme Anti Double-Booking & Patroni HA
 
 - **Anti Double-Booking**: Partial unique index `idx_booking_seats_active_unique ON booking_seats (trip_id, vehicle_seat_id) WHERE status = 'active'`, penguncian baris terurut (`ORDER BY vehicle_seat_id FOR UPDATE`), `idempotency_key` unik pada `bookings`, serta *sweeper* berkala untuk melepaskan kursi hold kedaluwarsa.
-- **Routing RW/RO Patroni HA + PgBouncer**: Seluruh mutasi, login, verifikasi, dan check-in menggunakan `DATABASE_URL` (`app_db` → Primary). Pencarian jadwal, laporan, dan audit menggunakan `DATABASE_URL_RO` (`app_db_ro` → Replica) dengan fallback otomatis ke Primary saat failover.
+- **Routing RW/RO Patroni HA + PgBouncer**: Seluruh mutasi, login, verifikasi, dan check-in menggunakan `DATABASE_URL` (`nusalaju_db` → Primary). Pencarian jadwal, laporan, dan audit menggunakan `DATABASE_URL_RO` (`nusalaju_db_ro` → Replica) dengan fallback otomatis ke Primary saat failover.
+- **Publikasi Online Zero-Inbound (Cloudflare Tunnel)**: Untuk eksposur publik HTTPS tanpa membuka port masuk firewall, `cloudflared` di `pg-app-01` meneruskan trafik terenkripsi (*outbound* port `7844` TCP/UDP) ke `http://127.0.0.1:3000` dengan `CF-Connecting-IP` diprioritaskan pada *rate limiter* (lihat `docs/CLOUDFLARE-TUNNEL.md`).
 
 ## 4. Hero Full-Bleed Traveloka, SEO & Performa (`v1.0.10`–`v1.0.18`)
 

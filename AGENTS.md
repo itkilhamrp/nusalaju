@@ -125,9 +125,9 @@ To prevent accidental regressions ("whack-a-mole" bugs) when future AI agents or
 11. **Traveloka Full-Bleed `/search` Fix & Super Admin Pro (`v1.0.18`)**:
     - `AppShell.svelte` renders full-bleed `<main>` on both `/` and `/search` (0px layout shift); `LandingHeroSearch.svelte` removes all slideshow indicators/pause controls and uses Traveloka-style connected mode tabs.
     - Super Admin adds `/super-admin/security` (Maintenance Mode `503` with safe Super Admin bypass + live Rate-Limiter bucket inspection/clearing), PostgreSQL `pg_stat_activity` + Live Probe + SQL CSV/JSON export, inline password reset & safe `revokeAllOtherSessions` (`locals.sessionId` protected), `/api/super-admin/audit/export` (OWASP CSV Injection sanitized), traffic error filtering/reset, and 4 new Zero-RCE Shell commands (`ratelimit`, `maintenance`, `probe`, `routes`).
-12. **Full Documentation Sync, Podman Release + `gh` CLI & `super_admin` Bootstrap (`v1.0.23`)**:
+12. **Full Documentation Sync, Podman Release + `gh` CLI & `super_admin` Bootstrap (`v1.0.24`)**:
     - All 15 `.md` files are synchronized 1-to-1 with actual routes, 6 migrations (`001`–`006`), 34 `AppError` codes, `env.ts` (`BODY_SIZE_LIMIT=6M`, `DATA_DIR/payment-proofs`, `SUPPORT_*`), and `.github/workflows/build-podman-release.yml` (`gh workflow run`, `gh run watch`, `gh release download`).
     - `scripts/create-admin.ts` supports `--role admin|super_admin` (plus interactive prompt) while explicitly rejecting `--password` in CLI argv.
-13. **Separated `CHANGELOG.md`, Automated GitHub Release Notes & Full `nusalaju` Unification (`v1.0.23`)**:
+13. **Separated `CHANGELOG.md`, Automated GitHub Release Notes & Full `nusalaju` Unification (`v1.0.24`)**:
     - Release history lives in `CHANGELOG.md` (Keep a Changelog 1.1.0); `.github/workflows/build-podman-release.yml` extracts the matching version via `scripts/extract-changelog.mjs` and publishes it with `--notes-file`.
     - Unified package name (`nusalaju`), Quadlet unit (`deploy/podman/nusalaju.container`), server paths (`/etc/nusalaju/app.env`, `/var/lib/nusalaju/data/payment-proofs`), OCI release assets (`nusalaju-vX.Y.Z.oci.tar.gz`), and `Nusalaju Contributors` SPDX headers while preserving immutable `migrations/001`–`006_*.sql` checksums.

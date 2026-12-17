@@ -40,7 +40,7 @@ sudo journalctl -u nusalaju -f --no-pager
 
 ## 6. Kegagalan `gh workflow run build-podman-release.yml` atau Push GHCR `403`
 
-- **Error `Invalid SemVer tag`**: Input `-f version=...` wajib berawalan `v` dan mengikuti format SemVer (contoh benar: `-f version=v1.0.23`, salah: `1.0.23`).
+- **Error `Invalid SemVer tag`**: Input `-f version=...` wajib berawalan `v` dan mengikuti format SemVer (contoh benar: `-f version=v1.0.24`, salah: `1.0.24`).
 - **Error `403 Permission denied` saat push ke `ghcr.io` atau `gh release create`**: Buka **Settings → Actions → General → Workflow permissions** di repositori GitHub dan aktifkan *Read and write permissions* (diperlukan untuk `packages: write` dan `contents: write`).
 - **Melihat penyebab tepat dari terminal**:
   ```bash
@@ -92,7 +92,7 @@ sudo journalctl -u nusalaju -f --no-pager
     ```bash
     echo "<GITHUB_PAT>" | sudo podman login ghcr.io -u "<GITHUB_USERNAME>" --password-stdin
     ```
-  - Atau gunakan **Opsi 5C** di `docs/DEPLOYMENT.md` dengan mengunduh arsip `nusalaju-v1.0.23.oci.tar.gz` dan memuatnya via `podman load`.
+  - Atau gunakan **Opsi 5C** di `docs/DEPLOYMENT.md` dengan mengunduh arsip `nusalaju-v1.0.24.oci.tar.gz` dan memuatnya via `podman load`.
 
 ## 13. Error saat Menjalankan `systemctl enable nusalaju`
 
@@ -124,3 +124,27 @@ sudo journalctl -u nusalaju -f --no-pager
     ```bash
     sudo podman exec -it nusalaju node tools/migrate.mjs
     ```
+
+## 17. Error `FATAL: database "nusalaju_db" does not exist` atau PgBouncer `No such database`
+
+- **Penyebab**: Mulai `v1.0.24`, nama database standar Nusalaju adalah **`nusalaju_db`** (dan alias baca **`nusalaju_db_ro`** pada PgBouncer). Galat ini muncul jika database belum dibuat di PostgreSQL 18 Primary atau entri `[databases]` pada `pgbouncer.ini` masih memakai nama lama (`app_db`).
+- **Solusi**:
+  - **Instalasi baru**: Buat database di node Primary PostgreSQL (`CREATE DATABASE nusalaju_db;`), lalu daftarkan `nusalaju_db` dan `nusalaju_db_ro` pada `/etc/pgbouncer/pgbouncer.ini` dan jalankan `RELOAD;` di konsol admin PgBouncer.
+  - **Upgrade dari instalasi lama yang masih memakai `app_db`** (tanpa kehilangan data):
+    1. Hentikan sementara layanan aplikasi: `sudo systemctl stop nusalaju`.
+    2. Di PostgreSQL Primary, rename database: `ALTER DATABASE app_db RENAME TO nusalaju_db;`.
+    3. Ubah pemetaan `[databases]` di `pgbouncer.ini` menjadi `nusalaju_db` & `nusalaju_db_ro`, lalu muat ulang PgBouncer.
+    4. Perbarui `DATABASE_URL` dan `DATABASE_URL_RO` di `/etc/nusalaju/app.env` ke `nusalaju_db` / `nusalaju_db_ro`, lalu jalankan `sudo systemctl start nusalaju`.
+
+## 18. Masalah Publikasi Online Cloudflare Tunnel (`403 CSRF`, `502 Bad Gateway`, Redirect Loop, Port `7844`)
+
+- **Error `403 Cross-site POST form submissions are forbidden` saat login/booking lewat domain**:
+  - Pastikan `/etc/nusalaju/app.env` berisi `ORIGIN=https://nusalaju.domainanda.com` (tanpa `/` di akhir), `PROTOCOL_HEADER=x-forwarded-proto`, `HOST_HEADER=x-forwarded-host`, dan `ADDRESS_HEADER=cf-connecting-ip`, lalu jalankan `sudo systemctl restart nusalaju`.
+  - Setelah `ORIGIN` memakai `https://...`, selalu akses halaman login melalui domain HTTPS (bukan lagi `http://<IP-LAN>:3000`).
+- **Error `502 Bad Gateway` dari Cloudflare**:
+  - Pastikan kontainer Nusalaju aktif (`sudo systemctl status nusalaju`) dan merespons di `curl -fsS http://127.0.0.1:3000/api/health`.
+  - Pastikan tipe layanan pada **Public Hostname** di Cloudflare Dashboard adalah **`HTTP`** dengan URL **`127.0.0.1:3000`** (bukan `HTTPS`).
+- **Error `ERR_TOO_MANY_REDIRECTS`**:
+  - Di Cloudflare Dashboard → **SSL/TLS → Overview**, ubah mode dari *Flexible* ke **Full** atau **Full (Strict)**.
+- **Status konektor di Dashboard tetap *Down* / *Inactive***:
+  - Periksa log `sudo journalctl -u cloudflared -n 50 --no-pager` dan jalankan `sudo cloudflared tunnel diag`. Pastikan firewall jaringan/ISP mengizinkan trafik **keluar (*outbound*)** pada port **`7844` (TCP & UDP)** dan **`443` (TCP)**.

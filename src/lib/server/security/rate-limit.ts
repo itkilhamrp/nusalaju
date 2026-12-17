@@ -87,6 +87,10 @@ export function checkRateLimit(
 }
 
 export function getClientIp(event: Pick<RequestEvent, 'request' | 'getClientAddress'>): string {
+	// Authoritative client IP injected by Cloudflare Edge / Cloudflare Tunnel
+	const cfIp = event.request.headers.get('cf-connecting-ip')?.trim();
+	if (cfIp) return cfIp;
+
 	const xff = event.request.headers.get('x-forwarded-for');
 	if (xff) {
 		const first = xff.split(',')[0]?.trim();
