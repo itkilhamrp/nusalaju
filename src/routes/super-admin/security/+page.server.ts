@@ -17,13 +17,13 @@ import {
 	setMaintenanceState
 } from '#lib/server/services/system-runtime.service.ts';
 
-export const load: PageServerLoad = async () => {
+export const load: PageServerLoad = async ({ url }) => {
 	const env = getEnv();
 	return {
 		maintenance: getMaintenanceState(),
 		rateLimit: getRateLimitSnapshot(),
 		securityPolicy: {
-			httpsOrigin: Boolean(env.ORIGIN && env.ORIGIN.startsWith('https://')),
+			httpsOrigin: Boolean(env.ORIGIN ? env.ORIGIN.startsWith('https://') : url.protocol === 'https:'),
 			nodeEnv: env.NODE_ENV,
 			cookiePolicy: 'HttpOnly; SameSite=Lax',
 			headers: [

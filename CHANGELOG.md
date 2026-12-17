@@ -5,6 +5,17 @@ Format ini mengikuti standar [Keep a Changelog 1.1.0](https://keepachangelog.com
 
 Setiap kali workflow GitHub Actions **Build Podman Release** (`.github/workflows/build-podman-release.yml`) dijalankan, catatan rilis untuk versi terkait akan diekstrak secara otomatis dari berkas ini ke halaman **GitHub Releases**.
 
+## [1.0.25] - 2026-12-17
+
+### Ditambahkan
+- **Dukungan Penuh Cloudflare Quick Tunnel (Gratis, Tanpa Login, URL Acak `trycloudflare.com`)**:
+  - Memperbarui `src/lib/server/config/env.ts` untuk mendukung mode *Dynamic Proxy Origin* resmi `@sveltejs/adapter-node` (`PROTOCOL_HEADER` + `HOST_HEADER` saat `# ORIGIN` dikomentari), serta memutakhirkan `src/lib/server/auth/session.ts`, `src/hooks.server.ts`, dan 6 route server agar cookie `Secure`, HSTS, dan indikator `/super-admin/security` otomatis beradaptasi terhadap protokol HTTPS per-request.
+  - Merombak `docs/CLOUDFLARE-TUNNEL.md` dengan tabel perbandingan cepat plus **Opsi A (Quick Tunnel Gratis Tanpa Login & Tanpa Domain)** — lengkap dengan mode terminal, layanan latar belakang `systemd` (`nusalaju-quick-tunnel.service`), proteksi OTP email `--allowed-mail`, serta catatan keterbatasan resmi Cloudflare (maks 200 *in-flight requests* dan SSE tidak didukung pada `trycloudflare.com`) — berdampingan dengan **Opsi B (Named Tunnel Domain Permanen)**.
+- **Pengujian Otomatis (`tests/unit/v125-quick-tunnel-docs-sync.test.ts`)**: Menambahkan unit test untuk validasi produksi *Dynamic Proxy Origin*, deteksi cookie `Secure` adaptif, dan sinkronisasi 17 berkas Markdown.
+
+### Diubah
+- **Sinkronisasi Penuh 17 Berkas Markdown (`.md`) ke `v1.0.25`**: Menyelaraskan seluruh dokumen yang sebelumnya tertinggal di `v1.0.20` (`SECURITY.md`, `docs/USER-GUIDE.md`, `docs/DEVELOPMENT.md`, `docs/ARCHITECTURE.md`), memperbarui `docs/CONFIGURATION.md`, `docs/TROUBLESHOOTING.md` (Bagian 18 Quick Tunnel), `docs/DEPLOYMENT.md`, `docs/UPDATING.md`, `docs/CHECKLIST.md`, `README.md`, `AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`, serta template `.env.*.example`.
+
 ## [1.0.24] - 2026-12-17
 
 ### Diubah

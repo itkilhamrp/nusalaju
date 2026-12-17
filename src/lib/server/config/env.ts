@@ -25,6 +25,9 @@ export interface AppEnv {
 	HOST: string;
 	PORT: number;
 	ORIGIN: string | undefined;
+	PROTOCOL_HEADER: string | undefined;
+	HOST_HEADER: string | undefined;
+	ADDRESS_HEADER: string | undefined;
 	BODY_SIZE_LIMIT: string;
 	DEFAULT_LOCALE: Locale;
 	APP_TIMEZONE: string;
@@ -106,6 +109,9 @@ const envSchema = z.object({
 		.url()
 		.refine((u) => !u.endsWith('/'), 'ORIGIN must not have a trailing slash')
 		.optional(),
+	PROTOCOL_HEADER: z.string().min(1).optional(),
+	HOST_HEADER: z.string().min(1).optional(),
+	ADDRESS_HEADER: z.string().min(1).optional(),
 	BODY_SIZE_LIMIT: z.string().default('6M'),
 	DEFAULT_LOCALE: z.enum(['id', 'en']).default('id'),
 	APP_TIMEZONE: z
@@ -119,7 +125,7 @@ const envSchema = z.object({
 	SUPPORT_QUEUE_TIMEOUT_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
 	SUPPORT_RESOLVE_TIMEOUT_MINUTES: z.coerce.number().int().min(1).max(1440).default(5),
 	SUPPORT_TAKEOVER_ESCALATION_SECONDS: z.coerce.number().int().min(10).max(3600).default(120),
-	APP_VERSION: z.string().default('v1.0.24'),
+	APP_VERSION: z.string().default('v1.0.25'),
 	DATA_DIR: z.string().default('./data')
 });
 
@@ -135,6 +141,9 @@ export function parseEnv(rawInput: Record<string, string | undefined>): AppEnv {
 		SESSION_SECRET: sessionSecretRaw || undefined,
 		DATA_SOURCE: rawInput.DATA_SOURCE?.trim() || undefined,
 		ORIGIN: rawInput.ORIGIN?.trim() || undefined,
+		PROTOCOL_HEADER: rawInput.PROTOCOL_HEADER?.trim() || undefined,
+		HOST_HEADER: rawInput.HOST_HEADER?.trim() || undefined,
+		ADDRESS_HEADER: rawInput.ADDRESS_HEADER?.trim() || undefined,
 		GITHUB_REPO: rawInput.GITHUB_REPO?.trim() || undefined
 	};
 
@@ -164,8 +173,11 @@ export function parseEnv(rawInput: Record<string, string | undefined>): AppEnv {
 				'Production startup aborted: SESSION_SECRET is required and must be at least 32 characters.'
 			);
 		}
-		if (!parsed.ORIGIN) {
-			throw new Error('Production startup aborted: ORIGIN is required in production.');
+		const hasDynamicProxyOrigin = Boolean(parsed.PROTOCOL_HEADER && parsed.HOST_HEADER);
+		if (!parsed.ORIGIN && !hasDynamicProxyOrigin) {
+			throw new Error(
+				'Production startup aborted: ORIGIN is required in production (or configure both PROTOCOL_HEADER and HOST_HEADER for dynamic proxy origins such as Cloudflare Quick Tunnel).'
+			);
 		}
 	} else if (parsed.SESSION_SECRET && parsed.SESSION_SECRET.length < 32) {
 		throw new Error('Startup aborted: SESSION_SECRET must be at least 32 characters when set.');
@@ -191,6 +203,9 @@ export function parseEnv(rawInput: Record<string, string | undefined>): AppEnv {
 		HOST: parsed.HOST,
 		PORT: parsed.PORT,
 		ORIGIN: parsed.ORIGIN,
+		PROTOCOL_HEADER: parsed.PROTOCOL_HEADER,
+		HOST_HEADER: parsed.HOST_HEADER,
+		ADDRESS_HEADER: parsed.ADDRESS_HEADER,
 		BODY_SIZE_LIMIT: parsed.BODY_SIZE_LIMIT,
 		DEFAULT_LOCALE: parsed.DEFAULT_LOCALE,
 		APP_TIMEZONE: parsed.APP_TIMEZONE,

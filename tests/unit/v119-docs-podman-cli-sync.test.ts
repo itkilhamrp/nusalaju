@@ -22,23 +22,23 @@ const ALL_MD_FILES = [
 	'docs/USER-GUIDE.md'
 ];
 
-describe('v1.0.24 Documentation, Podman Release + gh CLI & Bootstrap Sync', () => {
-	it('verifies all 15 Markdown files exist and core version references match 1.0.24', () => {
+describe('v1.0.25 Documentation, Podman Release + gh CLI & Bootstrap Sync', () => {
+	it('verifies all 15 Markdown files exist and core version references match 1.0.25', () => {
 		for (const file of ALL_MD_FILES) {
 			expect(existsSync(file), `Missing doc file: ${file}`).toBe(true);
 		}
 		const pkg = JSON.parse(readFileSync('package.json', 'utf-8')) as { version: string; scripts: Record<string, string> };
-		expect(pkg.version).toBe('1.0.24');
+		expect(pkg.version).toBe('1.0.25');
 		expect(pkg.scripts['db:migrate']).toBeTruthy();
 		expect(pkg.scripts['admin:create']).toBeTruthy();
 
 		const containerfile = readFileSync('deploy/podman/Containerfile', 'utf-8');
-		expect(containerfile).toContain('ARG APP_VERSION=v1.0.24');
+		expect(containerfile).toContain('ARG APP_VERSION=v1.0.25');
 		expect(containerfile).toContain('BODY_SIZE_LIMIT=6M');
 		expect(containerfile).toContain('/app/data/payment-proofs');
 
 		const quadlet = readFileSync('deploy/podman/nusalaju.container', 'utf-8');
-		expect(quadlet).toContain(':v1.0.24');
+		expect(quadlet).toContain(':v1.0.25');
 	});
 
 	it('documents complete Build Podman Release & gh CLI workflow commands accurately', () => {
@@ -48,14 +48,14 @@ describe('v1.0.24 Documentation, Podman Release + gh CLI & Bootstrap Sync', () =
 
 		const deployment = readFileSync('docs/DEPLOYMENT.md', 'utf-8');
 		expect(deployment).toContain('gh workflow run build-podman-release.yml');
-		expect(deployment).toContain('-f version=v1.0.24');
+		expect(deployment).toContain('-f version=v1.0.25');
 		expect(deployment).toContain('gh run watch');
-		expect(deployment).toContain('gh release download v1.0.24');
+		expect(deployment).toContain('gh release download v1.0.25');
 		expect(deployment).toContain('node tools/create-admin.mjs --role super_admin');
 
 		const updating = readFileSync('docs/UPDATING.md', 'utf-8');
 		expect(updating).toContain('gh workflow run build-podman-release.yml');
-		expect(updating).toContain('v1.0.24');
+		expect(updating).toContain('v1.0.25');
 		expect(updating).not.toContain('v1.0.7');
 	});
 
@@ -64,7 +64,7 @@ describe('v1.0.24 Documentation, Podman Release + gh CLI & Bootstrap Sync', () =
 		expect(config).toContain('6M');
 		expect(config).toContain('/app/data/payment-proofs');
 		expect(config).toContain('SUPPORT_QUEUE_TIMEOUT_MINUTES');
-		expect(config).toContain('v1.0.24');
+		expect(config).toContain('v1.0.25');
 
 		const dev = readFileSync('docs/DEVELOPMENT.md', 'utf-8');
 		expect(dev).toContain('pnpm run db:migrate');

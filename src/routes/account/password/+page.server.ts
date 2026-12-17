@@ -18,7 +18,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 };
 
 export const actions: Actions = {
-	default: async ({ request, locals, cookies, setHeaders }) => {
+	default: async ({ request, locals, cookies, setHeaders, url }) => {
 		if (!locals.user) {
 			throw redirect(303, '/login?redirectTo=/account/password');
 		}
@@ -31,7 +31,7 @@ export const actions: Actions = {
 				newPassword: String(fd.get('newPassword') ?? ''),
 				confirmPassword: String(fd.get('confirmPassword') ?? '')
 			});
-			clearSessionCookie(cookies);
+			clearSessionCookie(cookies, url);
 			throw redirect(303, '/login?passwordChanged=1');
 		} catch (err) {
 			if (err && typeof err === 'object' && 'status' in err && 'location' in err) {

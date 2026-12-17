@@ -7,12 +7,12 @@ import { getRepository } from '#lib/server/repositories/index.ts';
 import { SESSION_COOKIE_NAME } from '#lib/server/auth/constants.ts';
 import { clearSessionCookie, hashSessionToken } from '#lib/server/auth/session.ts';
 
-export const POST: RequestHandler = async ({ cookies }) => {
+export const POST: RequestHandler = async ({ cookies, url }) => {
 	const rawToken = cookies.get(SESSION_COOKIE_NAME);
 	if (rawToken) {
 		const repo = getRepository();
 		await repo.deleteSessionByTokenHash(hashSessionToken(rawToken)).catch(() => undefined);
 	}
-	clearSessionCookie(cookies);
+	clearSessionCookie(cookies, url);
 	throw redirect(303, '/');
 };

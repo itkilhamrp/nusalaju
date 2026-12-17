@@ -40,7 +40,7 @@ sudo journalctl -u nusalaju -f --no-pager
 
 ## 6. Kegagalan `gh workflow run build-podman-release.yml` atau Push GHCR `403`
 
-- **Error `Invalid SemVer tag`**: Input `-f version=...` wajib berawalan `v` dan mengikuti format SemVer (contoh benar: `-f version=v1.0.24`, salah: `1.0.24`).
+- **Error `Invalid SemVer tag`**: Input `-f version=...` wajib berawalan `v` dan mengikuti format SemVer (contoh benar: `-f version=v1.0.25`, salah: `1.0.25`).
 - **Error `403 Permission denied` saat push ke `ghcr.io` atau `gh release create`**: Buka **Settings → Actions → General → Workflow permissions** di repositori GitHub dan aktifkan *Read and write permissions* (diperlukan untuk `packages: write` dan `contents: write`).
 - **Melihat penyebab tepat dari terminal**:
   ```bash
@@ -92,7 +92,7 @@ sudo journalctl -u nusalaju -f --no-pager
     ```bash
     echo "<GITHUB_PAT>" | sudo podman login ghcr.io -u "<GITHUB_USERNAME>" --password-stdin
     ```
-  - Atau gunakan **Opsi 5C** di `docs/DEPLOYMENT.md` dengan mengunduh arsip `nusalaju-v1.0.24.oci.tar.gz` dan memuatnya via `podman load`.
+  - Atau gunakan **Opsi 5C** di `docs/DEPLOYMENT.md` dengan mengunduh arsip `nusalaju-v1.0.25.oci.tar.gz` dan memuatnya via `podman load`.
 
 ## 13. Error saat Menjalankan `systemctl enable nusalaju`
 
@@ -148,3 +148,7 @@ sudo journalctl -u nusalaju -f --no-pager
   - Di Cloudflare Dashboard → **SSL/TLS → Overview**, ubah mode dari *Flexible* ke **Full** atau **Full (Strict)**.
 - **Status konektor di Dashboard tetap *Down* / *Inactive***:
   - Periksa log `sudo journalctl -u cloudflared -n 50 --no-pager` dan jalankan `sudo cloudflared tunnel diag`. Pastikan firewall jaringan/ISP mengizinkan trafik **keluar (*outbound*)** pada port **`7844` (TCP & UDP)** dan **`443` (TCP)**.
+- **Error `Invalid ORIGIN: ''` saat memakai Quick Tunnel (`trycloudflare.com`)**:
+  - Jangan menyisakan `ORIGIN=` kosong di `/etc/nusalaju/app.env`. **Komentari** baris tersebut menjadi `# ORIGIN=...` lalu aktifkan `PROTOCOL_HEADER=x-forwarded-proto`, `HOST_HEADER=x-forwarded-host`, dan `ADDRESS_HEADER=cf-connecting-ip`, kemudian `sudo systemctl restart nusalaju`.
+- **Live Chat CS tidak muncul real-time saat memakai Quick Tunnel (`trycloudflare.com`)**:
+  - Edge `trycloudflare.com` secara resmi tidak mendukung *Server-Sent Events* (SSE). Gunakan **Opsi B (Named Tunnel)** di `docs/CLOUDFLARE-TUNNEL.md` untuk Live Chat SSE real-time penuh.

@@ -40,7 +40,7 @@ export const actions: Actions = {
 				phone: String(fd.get('phone') ?? ''),
 				password
 			});
-			setSessionCookie(cookies, sessionToken, expiresAt);
+			setSessionCookie(cookies, sessionToken, expiresAt, event.url);
 			throw redirect(303, redirectTo);
 		} catch (err) {
 			if (err && typeof err === 'object' && 'status' in err && 'location' in err) {

@@ -109,7 +109,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 					await repo.touchSession(found.session.id, now, newExpiry);
 				}
 			} else {
-				clearSessionCookie(event.cookies);
+				clearSessionCookie(event.cookies, event.url);
 			}
 		} catch (err) {
 			logger.warn('Session lookup failed', { requestId: event.locals.requestId, error: err });
@@ -208,7 +208,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 		'camera=(self), microphone=(), geolocation=(), payment=()'
 	);
 	response.headers.set('Content-Security-Policy', CSP_HEADER);
-	if (env.ORIGIN && env.ORIGIN.startsWith('https://')) {
+	const isHttpsRequest = env.ORIGIN ? env.ORIGIN.startsWith('https://') : event.url.protocol === 'https:';
+	if (isHttpsRequest) {
 		response.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
 	}
 	recordHttpTraffic(event.request.method, pathname, response.status, performance.now() - requestStartMs);

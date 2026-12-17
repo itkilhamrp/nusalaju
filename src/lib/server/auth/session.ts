@@ -15,27 +15,30 @@ export function hashSessionToken(token: string): string {
 	return createHmac('sha256', env.SESSION_SECRET).update(token).digest('hex');
 }
 
-export function isSecureCookie(): boolean {
+export function isSecureCookie(url?: URL): boolean {
 	const env = getEnv();
-	return Boolean(env.ORIGIN && env.ORIGIN.startsWith('https://'));
+	if (env.ORIGIN) {
+		return env.ORIGIN.startsWith('https://');
+	}
+	return url?.protocol === 'https:';
 }
 
-export function setSessionCookie(cookies: Cookies, token: string, expiresAt: Date): void {
+export function setSessionCookie(cookies: Cookies, token: string, expiresAt: Date, url?: URL): void {
 	cookies.set(SESSION_COOKIE_NAME, token, {
 		httpOnly: true,
 		sameSite: 'lax',
 		path: '/',
-		secure: isSecureCookie(),
+		secure: isSecureCookie(url),
 		expires: expiresAt
 	});
 }
 
-export function clearSessionCookie(cookies: Cookies): void {
+export function clearSessionCookie(cookies: Cookies, url?: URL): void {
 	cookies.delete(SESSION_COOKIE_NAME, {
 		httpOnly: true,
 		sameSite: 'lax',
 		path: '/',
-		secure: isSecureCookie()
+		secure: isSecureCookie(url)
 	});
 }
 

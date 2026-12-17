@@ -1,6 +1,6 @@
 # Arsitektur Sistem & Integrasi Patroni HA (`ARCHITECTURE.md`)
 
-Dokumen ini merangkum arsitektur lengkap **Nusalaju (`v1.0.20`)** dari lapisan domain murni, persistensi PostgreSQL 18 Patroni HA + PgBouncer, keamanan 4 peran (`customer`, `staff`, `admin`, `super_admin`), Live Chat CS real-time (SSE), hingga pipeline rilis kontainer Podman OCI.
+Dokumen ini merangkum arsitektur lengkap **Nusalaju (`v1.0.25`)** dari lapisan domain murni, persistensi PostgreSQL 18 Patroni HA + PgBouncer, keamanan 4 peran (`customer`, `staff`, `admin`, `super_admin`), Live Chat CS real-time (SSE), hingga pipeline rilis kontainer Podman OCI.
 
 ## 1. Lapisan Modular
 

@@ -1,6 +1,8 @@
 # Kebijakan Keamanan (`SECURITY.md`)
 
-## Model Keamanan Aplikasi (`v1.0.20`)
+## Model Keamanan Aplikasi (`v1.0.25`)
+
+- **Publikasi Zero-Inbound & Anti-Spoofing IP**: Di balik Cloudflare Tunnel (*Named Tunnel* maupun *Quick Tunnel*), `getClientIp()` memprioritaskan header otoritatif `CF-Connecting-IP` sebelum `X-Forwarded-For`, dan mode *Dynamic Proxy Origin* (`PROTOCOL_HEADER` + `HOST_HEADER`) mengaktifkan cookie `Secure` serta HSTS secara otomatis untuk trafik HTTPS.
 
 1. **Hashing Kata Sandi (OWASP `scrypt`)**:
    - Menggunakan `node:crypto` `scrypt` dengan parameter `N=32768 (2^15)`, `r=8`, `p=3` (~32 MiB, `maxmem: 64 MiB`), salt acak 16 byte, dan perbandingan waktu konstan `crypto.timingSafeEqual`.

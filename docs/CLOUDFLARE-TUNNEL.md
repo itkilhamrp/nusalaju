@@ -1,63 +1,152 @@
 # Panduan Online dengan Cloudflare Tunnel (`CLOUDFLARE-TUNNEL.md`)
 
-Panduan ini menjelaskan langkah demi langkah cara membuat aplikasi **Nusalaju (`v1.0.24`)** yang berjalan di server **AlmaLinux 9.9 Minimal** (`pg-app-01`, port lokal `3000`) dapat diakses secara **online melalui HTTPS** menggunakan **Cloudflare Tunnel (`cloudflared`)**—**tanpa perlu IP publik statis, tanpa port forwarding router, tanpa Nginx/Certbot manual, dan tanpa mengganggu layanan lokal** (Zabbix port `8080` atau klaster PostgreSQL 18 Patroni HA).
+Panduan ini menjelaskan **2 pilihan resmi** untuk membuat aplikasi **Nusalaju (`v1.0.25`)** di server **AlmaLinux 9.9 Minimal** (`pg-app-01`, port lokal `3000`) dapat diakses secara **online melalui HTTPS** menggunakan **Cloudflare Tunnel (`cloudflared`)**—**tanpa IP publik statis, tanpa port forwarding router, tanpa Nginx/Certbot manual, dan tanpa mengganggu layanan lokal** (Zabbix port `8080` atau klaster PostgreSQL 18 Patroni HA).
 
-## Mengapa Memakai Cloudflare Tunnel?
+## Pilih Mode Cloudflare Tunnel yang Anda Butuhkan
 
-- **Aman & Tanpa Port Publik**: `cloudflared` hanya membuka koneksi **keluar (*outbound*)** dari server `pg-app-01` ke jaringan Cloudflare di port `7844` (TCP/UDP). Tidak ada port masuk (*inbound*) yang perlu dibuka ke internet publik.
-- **HTTPS Otomatis & Kamera QR Aktif**: Cloudflare menyediakan sertifikat SSL/TLS otomatis pada domain Anda (`https://nusalaju.domainanda.com`). Begitu `ORIGIN=https://...` diatur di Nusalaju, cookie sesi otomatis memakai flag `Secure`, header HSTS aktif, dan pemindai kamera QR check-in petugas (`/staff/checkin`) langsung berjalan lancar di ponsel.
-- **Tahan Banting & Mudah Dikelola**: Dijalankan sebagai layanan `systemd` (`cloudflared.service`) yang otomatis menyala kembali saat server reboot, serta dapat dikelola langsung dari dashboard web Cloudflare.
+| Aspek | **Opsi A — Quick Tunnel (URL Acak)** | **Opsi B — Named Tunnel (Domain Sendiri)** |
+| --- | --- | --- |
+| **Biaya & Akun** | **100% Gratis, Tanpa Login / Tanpa Akun Cloudflare** | **Gratis** (butuh akun Cloudflare & 1 domain) |
+| **Alamat Website** | URL acak `https://<acak>.trycloudflare.com` (berubah saat restart) | Permanen, mis. `https://nusalaju.domainanda.com` |
+| **Login, Booking, QR Check-in, Admin** | **Berfungsi penuh (100% HTTPS & Cookie `Secure`)** | **Berfungsi penuh (100% HTTPS & Cookie `Secure`)** |
+| **Live Chat CS Real-Time (SSE)** | Tidak real-time (*edge* `trycloudflare.com` mem-buffer SSE; pesan muncul saat refresh) | **Berfungsi penuh real-time (SSE lancar)** |
+| **Batas & SLA Resmi Cloudflare** | Maks. 200 *in-flight requests*, tanpa garansi SLA (ideal untuk demo, uji coba, presentasi) | Stabil untuk produksi harian & auto-reconnect |
 
-## Alur Trafik Arsitektur
-
-1. Pengguna membuka `https://nusalaju.domainanda.com` di browser (HTTPS terenkripsi).
-2. **Cloudflare Edge** meneruskan trafik melalui terowongan terenkripsi (*outbound* port `7844` QUIC/HTTP2) menuju daemon `cloudflared` di server `pg-app-01`.
-3. `cloudflared` meneruskan permintaan secara lokal ke `http://127.0.0.1:3000` (kontainer Podman **Nusalaju**).
-4. Nusalaju memproses permintaan dan mengakses klaster PostgreSQL 18 Patroni HA melalui VIP PgBouncer (`192.168.130.30:6432/nusalaju_db` dan `nusalaju_db_ro`).
-
-## Prasyarat
-
-Pastikan 4 hal berikut sudah siap sebelum memulai:
+## Prasyarat Umum (Untuk Opsi A maupun Opsi B)
 
 1. **Aplikasi Nusalaju sudah aktif dan sehat** di `pg-app-01`:
    ```bash
    curl -fsS http://127.0.0.1:3000/api/health
    ```
    Pastikan respons menampilkan `"ok":true` dan `"schemaReady":true`.
-2. **Akun Cloudflare (Gratis)** dan **1 domain aktif** yang nameserver-nya sudah diarahkan ke Cloudflare DNS (misalnya `domainanda.com` untuk dipakai sebagai subdomain `nusalaju.domainanda.com`).
-3. **Koneksi internet keluar** dari `pg-app-01` ke Cloudflare pada port **UDP/TCP `7844`** (tunnel) dan **TCP `443`** (pembaruan & API).
-4. Akses terminal SSH `root` atau `sudo` di server `pg-app-01`.
+2. **Koneksi internet keluar (*outbound*)** dari `pg-app-01` ke Cloudflare pada port **UDP/TCP `7844`** (tunnel) dan **TCP `443`** (API & pembaruan). Tidak ada port masuk (*inbound*) yang perlu dibuka ke internet.
+3. **Pasang paket `cloudflared`** dari repositori RPM resmi Cloudflare di `pg-app-01`:
+   ```bash
+   curl -fsSL https://pkg.cloudflare.com/cloudflared.repo | sudo tee /etc/yum.repos.d/cloudflared.repo
+   sudo dnf install -y cloudflared
+   cloudflared --version
+   ```
 
 ---
 
-## Langkah 1 — Buat Tunnel di Dashboard Cloudflare
+## Opsi A — Gratis Tanpa Login & Tanpa Domain (*Quick Tunnel* — URL Acak)
 
-1. Masuk ke [Cloudflare Dashboard](https://dash.cloudflare.com/) lalu buka menu **Zero Trust** (atau **Cloudflare One**) → **Networks** → **Tunnels** (atau **Connectors**).
-2. Klik **Create a tunnel**.
-3. Pilih tipe konektor **Cloudflared**, lalu klik **Next**.
-4. Beri nama tunnel yang mudah dikenali, misalnya `nusalaju-pg-app-01`, lalu klik **Save tunnel**.
-5. Pada halaman **Install and run a connector**, pilih sistem operasi **Red Hat** (kompatibel penuh dengan AlmaLinux 9.9), lalu **salin token panjang** (`eyJ...`) dari perintah `cloudflared service install <TOKEN>` yang tampil di layar. Jangan tutup tab browser ini dulu.
+Gunakan opsi ini jika Anda ingin langsung mengonlinekan Nusalaju dalam **2 menit tanpa mendaftar akun Cloudflare dan tanpa membeli domain**.
 
-> **Penting**: Perlakukan token tunnel (`eyJ...`) seperti kata sandi rahasia. Siapa pun yang memiliki token ini dapat menghubungkan konektor ke tunnel Anda.
+### Langkah A1 — Aktifkan Mode *Dynamic Proxy Origin* di `/etc/nusalaju/app.env`
 
----
-
-## Langkah 2 — Pasang `cloudflared` di Server AlmaLinux 9.9 (`pg-app-01`)
-
-Jalankan perintah berikut di terminal server `pg-app-01` menggunakan repositori RPM resmi Cloudflare:
+Agar login, register, dan booking via URL acak `https://*.trycloudflare.com` **bebas galat CSRF `403`** meskipun URL acak berubah setiap restart, sunting `/etc/nusalaju/app.env`:
 
 ```bash
-# 1. Tambahkan repositori RPM resmi Cloudflare
-curl -fsSL https://pkg.cloudflare.com/cloudflared.repo | sudo tee /etc/yum.repos.d/cloudflared.repo
-
-# 2. Pasang paket cloudflared
-sudo dnf install -y cloudflared
-
-# 3. Verifikasi versi terpasang
-cloudflared --version
+sudo nano /etc/nusalaju/app.env
 ```
 
-Pasang `cloudflared` sebagai layanan `systemd` menggunakan token yang Anda salin pada Langkah 1 (ganti `<TOKEN_CLOUDFLARE_ANDA>` dengan token `eyJ...` milik Anda):
+**Komentari baris `ORIGIN=...`** dengan tanda `#` di depannya *(PENTING: jangan biarkan `ORIGIN=` kosong tanpa `#`, karena `adapter-node` akan menolak string kosong)*, lalu aktifkan 3 variabel header proxy berikut:
+
+```ini
+# Komentari ORIGIN agar SvelteKit adapter-node otomatis mengikuti URL acak Quick Tunnel
+# ORIGIN=http://192.168.130.35:3000
+
+PROTOCOL_HEADER=x-forwarded-proto
+HOST_HEADER=x-forwarded-host
+ADDRESS_HEADER=cf-connecting-ip
+```
+
+Simpan file, lalu restart layanan Nusalaju:
+
+```bash
+sudo systemctl restart nusalaju
+sudo systemctl status nusalaju --no-pager
+```
+
+### Langkah A2 — Jalankan Quick Tunnel (Pilih Cara Interaktif atau Background `systemd`)
+
+#### Cara 1 — Langsung di Terminal (Paling Cepat untuk Demo/Presentasi)
+
+```bash
+cloudflared tunnel --url http://127.0.0.1:3000
+```
+
+Tunggu beberapa detik hingga muncul alamat acak seperti:
+
+```text
+Your quick Tunnel has been created! Visit it at:
+https://contoh-kata-acak.trycloudflare.com
+```
+
+Buka URL tersebut di browser laptop atau ponsel (bahkan dari jaringan seluler). Tekan `Ctrl+C` kapan saja untuk menghentikan tunnel.
+
+> **Tips Keamanan Tambahan (Opsional — `cloudflared >= 2026.9.2`)**:
+> Anda bisa membatasi siapa saja yang boleh membuka URL acak tersebut menggunakan OTP email **tanpa perlu akun Cloudflare**:
+> ```bash
+> # Izinkan 1 email, beberapa email (dipisah koma), atau 1 domain email
+> cloudflared tunnel --url http://127.0.0.1:3000 --allowed-mail 'nama@contoh.com'
+> cloudflared tunnel --url http://127.0.0.1:3000 --allowed-mail '*@perusahaan.co.id'
+> ```
+
+#### Cara 2 — Berjalan di Latar Belakang sebagai Layanan `systemd` (Tetap Hidup Saat SSH Ditutup)
+
+Buat unit `systemd` khusus untuk Quick Tunnel di `pg-app-01`:
+
+```bash
+sudo tee /etc/systemd/system/nusalaju-quick-tunnel.service >/dev/null <<'EOF'
+[Unit]
+Description=Nusalaju Cloudflare Quick Tunnel (URL Acak Tanpa Login)
+After=network-online.target nusalaju.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/cloudflared tunnel --no-autoupdate --url http://127.0.0.1:3000
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+sudo systemctl daemon-reload
+sudo systemctl enable --now nusalaju-quick-tunnel
+```
+
+Lihat URL acak `https://*.trycloudflare.com` yang sedang aktif kapan saja dengan:
+
+```bash
+sudo journalctl -u nusalaju-quick-tunnel -n 50 --no-pager | grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' | tail -n 1
+```
+
+Untuk menghentikan dan menghapus layanan Quick Tunnel saat Anda beralih ke Opsi B:
+
+```bash
+sudo systemctl disable --now nusalaju-quick-tunnel
+sudo rm -f /etc/systemd/system/nusalaju-quick-tunnel.service
+sudo systemctl daemon-reload
+```
+
+> **Catatan Keterbatasan Resmi Cloudflare Quick Tunnel**:
+> - URL acak berubah setiap kali proses/layanan di-restart dan tidak memiliki jaminan SLA (*uptime*).
+> - Maksimal **200 *in-flight requests*** (permintaan berlebih mendapat respons `429`).
+> - Edge `trycloudflare.com` **tidak mendukung *Server-Sent Events* (SSE)**, sehingga pesan Live Chat CS (`/support`) tidak mengalir otomatis tanpa *refresh* halaman. Untuk produksi permanen dan Live Chat SSE real-time penuh, gunakan **Opsi B** di bawah ini.
+
+---
+
+## Opsi B — Produksi Permanen dengan Domain Sendiri (*Named Tunnel*)
+
+Gunakan opsi ini untuk operasional harian yang stabil dengan URL tetap (misalnya `https://nusalaju.domainanda.com`) dan dukungan **Live Chat CS real-time (SSE)** penuh.
+
+### Langkah B1 — Buat Tunnel di Dashboard Cloudflare
+
+1. Masuk ke [Cloudflare Dashboard](https://dash.cloudflare.com/) (akun gratis) dengan 1 domain yang nameserver-nya sudah diarahkan ke Cloudflare DNS.
+2. Buka menu **Zero Trust** (atau **Cloudflare One**) → **Networks** → **Tunnels** (atau **Connectors**).
+3. Klik **Create a tunnel** → pilih **Cloudflared** → klik **Next**.
+4. Beri nama tunnel, misalnya `nusalaju-pg-app-01`, lalu klik **Save tunnel**.
+5. Pada halaman **Install and run a connector**, pilih **Red Hat** (kompatibel penuh dengan AlmaLinux 9.9), lalu **salin token panjang** (`eyJ...`) dari perintah `cloudflared service install <TOKEN>`.
+
+> **Penting**: Perlakukan token tunnel (`eyJ...`) seperti kata sandi rahasia.
+
+### Langkah B2 — Pasang Layanan `systemd` `cloudflared` di `pg-app-01`
+
+*(Pastikan `cloudflared` sudah terpasang dari bagian Prasyarat Umum di atas)*:
 
 ```bash
 sudo cloudflared service install <TOKEN_CLOUDFLARE_ANDA>
@@ -65,133 +154,75 @@ sudo systemctl enable --now cloudflared
 sudo systemctl status cloudflared --no-pager
 ```
 
-Pastikan status layanan menunjukkan `active (running)` dan di tab Dashboard Cloudflare bagian **Connectors** muncul status **Healthy** (hijau).
+Pastikan status menunjukkan `active (running)` dan di Dashboard Cloudflare bagian **Connectors** berstatus **Healthy** (hijau). Jika belum terhubung, jalankan diagnostik `sudo cloudflared tunnel diag`.
 
-> **Uji konektivitas jaringan (opsional jika status belum Healthy)**:
-> ```bash
-> sudo cloudflared tunnel diag
-> ```
-> Jika firewall jaringan/ISP memblokir port `7844` UDP/TCP keluar, pastikan egress port `7844` (TCP & UDP) dan `443` (TCP) diizinkan.
+### Langkah B3 — Hubungkan Domain Publik (*Public Hostname*)
 
----
+Kembali ke tab **Cloudflare Dashboard** pada tunnel `nusalaju-pg-app-01`:
 
-## Langkah 3 — Hubungkan Domain Publik (*Public Hostname*)
-
-Kembali ke tab **Cloudflare Dashboard** pada tunnel `nusalaju-pg-app-01` yang baru dibuat:
-
-1. Buka tab **Public Hostname** (atau klik **Next** dari halaman instalasi konektor), lalu klik **Add a public hostname**.
-2. Isi formulir sebagai berikut:
-   - **Subdomain**: `nusalaju` *(atau kosongkan jika ingin memakai domain utama)*
+1. Buka tab **Public Hostname** → klik **Add a public hostname**.
+2. Isi formulir:
+   - **Subdomain**: `nusalaju` *(atau kosongkan untuk domain utama)*
    - **Domain**: pilih domain Anda (mis. `domainanda.com`)
-   - **Path**: *(biarkan kosong)*
-   - **Service → Type**: pilih **`HTTP`** *(bukan HTTPS, karena koneksi dari Cloudflare Edge ke `cloudflared` sudah terenkripsi di dalam tunnel, sedangkan `cloudflared` berbicara langsung ke Nusalaju lokal di `127.0.0.1:3000`)*
-   - **Service → URL**: isi **`127.0.0.1:3000`**
-3. Klik **Save hostname**. Cloudflare otomatis membuat record DNS CNAME yang terproksi (*Proxied / awan oranye*) untuk `nusalaju.domainanda.com`.
+   - **Path**: *(kosongkan)*
+   - **Service → Type**: **`HTTP`** *(bukan HTTPS, karena koneksi dari Cloudflare Edge ke `cloudflared` sudah terenkripsi di dalam tunnel, lalu diteruskan lokal ke `127.0.0.1:3000`)*
+   - **Service → URL**: **`127.0.0.1:3000`**
+3. Klik **Save hostname**. Cloudflare otomatis membuat record DNS CNAME *Proxied* (awan oranye).
 
----
-
-## Langkah 4 — Sesuaikan `/etc/nusalaju/app.env` untuk Mode HTTPS Online
-
-Langkah ini **wajib** dilakukan agar SvelteKit (`adapter-node`) mengenali domain HTTPS publik, mencegah galat CSRF `403 Cross-site POST form submissions are forbidden` saat login/booking, mengaktifkan cookie sesi `Secure` + HSTS, serta membaca IP pengunjung asli dari header `CF-Connecting-IP` untuk *rate limiter*.
+### Langkah B4 — Kunci `ORIGIN` & Header Proxy di `/etc/nusalaju/app.env`
 
 Sunting `/etc/nusalaju/app.env` di `pg-app-01`:
 
 ```bash
-sudo vi /etc/nusalaju/app.env
+sudo nano /etc/nusalaju/app.env
 ```
 
-Ubah `ORIGIN` menjadi URL domain HTTPS Anda (**tanpa garis miring `/` di akhir**) dan aktifkan 3 variabel header proxy berikut:
+Setel `ORIGIN` ke domain HTTPS permanen Anda (**tanpa `/` di akhir**) beserta 3 header proxy resmi:
 
 ```ini
-# URL domain publik HTTPS (wajib tanpa garis miring di akhir)
 ORIGIN=https://nusalaju.domainanda.com
-
-# Header proxy resmi untuk SvelteKit adapter-node di belakang Cloudflare Tunnel
 PROTOCOL_HEADER=x-forwarded-proto
 HOST_HEADER=x-forwarded-host
 ADDRESS_HEADER=cf-connecting-ip
 ```
 
-Simpan file, lalu restart layanan Nusalaju agar konfigurasi baru langsung berlaku:
+Simpan dan restart layanan Nusalaju:
 
 ```bash
 sudo systemctl restart nusalaju
 sudo systemctl status nusalaju --no-pager
 ```
 
-> **Catatan Penting Perilaku Akses LAN setelah Online**:
-> Setelah `ORIGIN` diubah ke `https://nusalaju.domainanda.com`, seluruh aktivitas login dan pengiriman formulir (`POST`) **harus dilakukan melalui alamat HTTPS domain** tersebut—bukan lagi melalui `http://192.168.130.35:3000` (browser tidak akan mengirim cookie `Secure` lewat HTTP biasa dan proteksi CSRF akan menolak origin yang berbeda). Pengecekan kesehatan lokal `curl http://127.0.0.1:3000/api/health` tetap berjalan normal.
+### Langkah B5 — Pengaturan Stabilitas & Keamanan di Cloudflare Dashboard
+
+1. **SSL/TLS → Overview**: Pastikan mode enkripsi adalah **Full** atau **Full (Strict)** (hindari *Flexible* agar tidak terjadi *redirect loop*).
+2. **Caching → Cache Rules**: Jangan membuat aturan **"Cache Everything"** untuk `/api/*`, `/login`, `/bookings/*`, atau `/support/*` agar **Live Chat CS real-time (SSE)** dan sesi pengguna tidak rusak.
+3. **Batas Unggah**: Paket gratis Cloudflare mendukung unggah hingga **100 MB** per permintaan (jauh di atas `BODY_SIZE_LIMIT=6M` Nusalaju).
+4. **Opsional — Hardening Firewall `pg-app-01`**: Jika semua akses sudah melalui Cloudflare Tunnel, Anda dapat menutup port `3000/tcp` dari jaringan luar (Zabbix `8080` & SSH tetap aman):
+   ```bash
+   sudo firewall-cmd --permanent --remove-port=3000/tcp
+   sudo firewall-cmd --reload
+   ```
 
 ---
 
-## Langkah 5 — Pengaturan Stabilitas & Keamanan di Cloudflare Dashboard
+## Verifikasi End-to-End & Pemeliharaan
 
-Buka domain Anda di [Cloudflare Dashboard](https://dash.cloudflare.com/) dan pastikan 3 pengaturan berikut sudah tepat:
-
-1. **SSL/TLS → Overview**: Pastikan mode enkripsi disetel ke **Full** atau **Full (Strict)** (hindari mode *Flexible* agar tidak menimbulkan *redirect loop*).
-2. **Caching → Cache Rules**: Jangan membuat aturan **"Cache Everything"** yang mencakup seluruh domain atau jalur `/api/*`, `/login`, `/bookings/*`, `/support/*`. Biarkan default Cloudflare (hanya men-cache aset statis) agar **Live Chat CS real-time (SSE)**, sesi pengguna, dan ketersediaan kursi real-time tetap lancar tanpa basi.
-3. **Batas Ukuran Unggah**: Paket gratis Cloudflare mendukung unggah hingga **100 MB** per permintaan, jauh di atas batas bukti transfer Nusalaju (`BODY_SIZE_LIMIT=6M`), sehingga unggah bukti bayar WebP berjalan tanpa hambatan.
-
-### Opsional: Hardening Firewall (`pg-app-01`)
-
-Jika Anda sudah tidak lagi membutuhkan akses langsung LAN ke port `3000` (semua pengguna mengakses lewat domain HTTPS Cloudflare Tunnel), Anda dapat menutup port `3000/tcp` dari firewall eksternal karena `cloudflared` berkomunikasi melalui loopback `127.0.0.1:3000`:
-
-```bash
-# Opsional: tutup akses jaringan luar ke port 3000 (Zabbix 8080 & SSH tetap aman)
-sudo firewall-cmd --permanent --remove-port=3000/tcp
-sudo firewall-cmd --reload
-```
-
----
-
-## Langkah 6 — Verifikasi End-to-End (100% Online & Stabil)
-
-Jalankan pengujian berikut dari laptop atau ponsel (gunakan jaringan data seluler agar benar-benar menguji akses internet publik):
-
-1. **Uji Endpoint Kesehatan via HTTPS**:
+1. **Uji Endpoint Kesehatan via HTTPS** (ganti URL dengan domain Opsi B atau URL `trycloudflare.com` Opsi A):
    ```bash
    curl -fsS https://nusalaju.domainanda.com/api/health
    ```
-   Respons harus mengembalikan HTTP `200` dengan `"ok":true`, `"schemaReady":true`, dan `"version":"v1.0.24"`.
-2. **Uji Login & Cookie `Secure`**:
-   Buka `https://nusalaju.domainanda.com/login` di browser, masuk dengan akun **Super Admin**, lalu buka `/super-admin/security`—pastikan indikator **HTTPS Origin** berstatus hijau/aktif.
-3. **Uji Fitur Inti**:
-   - Cari jadwal di `/search` dan buat pemesanan uji coba (memastikan POST form bebas galat CSRF `403`).
-   - Buka `/staff/checkin` dari ponsel untuk memastikan kamera pemindai QR langsung mendapatkan izin (*Secure Context* HTTPS).
-   - Kirim pesan uji coba di `/support` untuk memastikan koneksi real-time SSE tetap stabil.
-
----
-
-## Pemeliharaan, Rotasi Token, & Uji Coba Cepat (*Quick Tunnel*)
-
-### Melihat Log & Memperbarui `cloudflared`
-
-```bash
-# Melihat log layanan Cloudflare Tunnel
-sudo journalctl -u cloudflared -n 50 --no-pager
-
-# Memperbarui paket cloudflared dari repositori resmi
-sudo dnf upgrade -y cloudflared
-sudo systemctl restart cloudflared
-```
-
-### Rotasi Token Tunnel
-
-Jika ingin mengganti token keamanan secara berkala:
-1. Di Cloudflare Dashboard → **Networks → Tunnels** → pilih tunnel → tab **Overview** → **Rotate token**.
-2. Di server `pg-app-01`, pasang ulang layanan dengan token baru:
+   Respons harus mengembalikan HTTP `200` dengan `"ok":true`, `"schemaReady":true`, dan `"version":"v1.0.25"`.
+2. **Uji Login, Cookie `Secure`, & Kamera QR**:
+   - Masuk sebagai **Super Admin** di `/login` → buka `/super-admin/security` dan pastikan indikator **HTTPS Origin** berstatus hijau/aktif.
+   - Uji pembuatan pemesanan di `/search` (bebas galat CSRF `403`) dan pemindai kamera QR di `/staff/checkin` dari ponsel.
+3. **Pembaruan `cloudflared` & Rotasi Token (Opsi B)**:
    ```bash
+   # Perbarui paket cloudflared
+   sudo dnf upgrade -y cloudflared && sudo systemctl restart cloudflared
+
+   # Jika melakukan rotasi token dari Cloudflare Dashboard -> Overview -> Rotate token:
    sudo cloudflared service uninstall
    sudo cloudflared service install <TOKEN_BARU>
    sudo systemctl restart cloudflared
    ```
-
-### Alternatif Sementara Tanpa Domain (*Quick Tunnel* — Hanya untuk Demo)
-
-Jika Anda belum memiliki domain dan hanya ingin demo sementara beberapa menit (URL acak `https://*.trycloudflare.com` akan berubah setiap kali perintah dihentikan):
-
-```bash
-cloudflared tunnel --url http://127.0.0.1:3000
-```
-
-> **Peringatan**: *Quick Tunnel* tidak cocok untuk produksi karena alamat URL selalu berubah saat restart dan Anda harus terus memperbarui `ORIGIN` di `/etc/nusalaju/app.env`. Untuk produksi yang stabil, selalu gunakan **Named Tunnel dengan domain sendiri** (Langkah 1–6 di atas).

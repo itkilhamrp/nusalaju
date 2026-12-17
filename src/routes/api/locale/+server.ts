@@ -5,7 +5,7 @@ import type { RequestHandler } from './$types';
 import { LOCALE_COOKIE_NAME } from '#lib/server/auth/constants.ts';
 import { isSecureCookie } from '#lib/server/auth/session.ts';
 
-export const POST: RequestHandler = async ({ request, cookies }) => {
+export const POST: RequestHandler = async ({ request, cookies, url }) => {
 	let locale = 'id';
 	const ct = request.headers.get('content-type') ?? '';
 	if (ct.includes('application/json')) {
@@ -21,7 +21,7 @@ export const POST: RequestHandler = async ({ request, cookies }) => {
 		path: '/',
 		httpOnly: false,
 		sameSite: 'lax',
-		secure: isSecureCookie(),
+		secure: isSecureCookie(url),
 		maxAge: 365 * 24 * 60 * 60
 	});
 
