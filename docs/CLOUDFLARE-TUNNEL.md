@@ -1,6 +1,6 @@
 # Panduan Online dengan Cloudflare Tunnel (`CLOUDFLARE-TUNNEL.md`)
 
-Panduan ini menjelaskan **2 pilihan resmi** untuk membuat aplikasi **Nusalaju (`v1.0.25`)** di server **AlmaLinux 9.9 Minimal** (`pg-app-01`, port lokal `3000`) dapat diakses secara **online melalui HTTPS** menggunakan **Cloudflare Tunnel (`cloudflared`)**—**tanpa IP publik statis, tanpa port forwarding router, tanpa Nginx/Certbot manual, dan tanpa mengganggu layanan lokal** (Zabbix port `8080` atau klaster PostgreSQL 18 Patroni HA).
+Panduan ini menjelaskan **2 pilihan resmi** untuk membuat aplikasi **Nusalaju (`v1.0.26`)** di server **AlmaLinux 9.9 Minimal** (`pg-app-01`, port lokal `3000`) dapat diakses secara **online melalui HTTPS** menggunakan **Cloudflare Tunnel (`cloudflared`)**—**tanpa IP publik statis, tanpa port forwarding router, tanpa Nginx/Certbot manual, dan tanpa mengganggu layanan lokal** (Zabbix port `8080` atau klaster PostgreSQL 18 Patroni HA).
 
 ## Pilih Mode Cloudflare Tunnel yang Anda Butuhkan
 
@@ -206,13 +206,36 @@ sudo systemctl status nusalaju --no-pager
 
 ---
 
+## Mode Dual-Access: Akses Lokal `http://192.168.130.35:3000` + Online HTTPS Bersamaan (`v1.0.26`)
+
+Mulai **`v1.0.26`**, Nusalaju menggunakan guard CSRF & deteksi skema transport adaptif (`src/lib/server/security/csrf.ts`). Artinya Anda **tidak perlu memilih salah satu**—satu kontainer yang sama otomatis melayani **keduanya secara bersamaan**:
+
+- **Akses Lokal LAN** (`http://192.168.130.35:3000`): login, booking, admin, dan super admin berjalan normal **tanpa** galat CSRF `403`, memakai cookie non-`Secure` (kompatibel HTTP lokal), dan **tidak mengirim header HSTS** agar browser tidak terkunci ke HTTPS saat membuka IP LAN.
+- **Akses Online Internet** (Cloudflare Quick Tunnel `https://*.trycloudflare.com` maupun Named Tunnel `https://nusalaju.domainanda.com`): login, booking, dan kamera QR check-in berjalan normal dengan cookie **`Secure`** serta header **HSTS** otomatis aktif.
+- **Keamanan CSRF Tetap Ketat**: Permintaan `POST`/`PUT`/`PATCH`/`DELETE` lintas situs (`Origin: https://evil.example` atau `Sec-Fetch-Site: cross-site`) tetap ditolak dengan **`403 Forbidden`**.
+
+Untuk mengaktifkan **Dual-Access**, cukup pastikan **port `3000/tcp` tetap dibuka di firewall LAN** dan isi `/etc/nusalaju/app.env` seperti berikut (tambahkan `TRUSTED_ORIGINS` hanya jika Anda memiliki domain ekstra tambahan):
+
+```ini
+ORIGIN=http://192.168.130.35:3000
+PROTOCOL_HEADER=x-forwarded-proto
+HOST_HEADER=x-forwarded-host
+ADDRESS_HEADER=cf-connecting-ip
+# Opsional: allowlist domain ekstra dipisah koma
+# TRUSTED_ORIGINS=https://cadangan.domainanda.com
+```
+
+> **Catatan Firewall**: Jika Anda **masih ingin akses lokal `http://192.168.130.35:3000`**, **jangan** jalankan `firewall-cmd --remove-port=3000/tcp` pada Langkah B5.
+
+---
+
 ## Verifikasi End-to-End & Pemeliharaan
 
 1. **Uji Endpoint Kesehatan via HTTPS** (ganti URL dengan domain Opsi B atau URL `trycloudflare.com` Opsi A):
    ```bash
    curl -fsS https://nusalaju.domainanda.com/api/health
    ```
-   Respons harus mengembalikan HTTP `200` dengan `"ok":true`, `"schemaReady":true`, dan `"version":"v1.0.25"`.
+   Respons harus mengembalikan HTTP `200` dengan `"ok":true`, `"schemaReady":true`, dan `"version":"v1.0.26"`.
 2. **Uji Login, Cookie `Secure`, & Kamera QR**:
    - Masuk sebagai **Super Admin** di `/login` → buka `/super-admin/security` dan pastikan indikator **HTTPS Origin** berstatus hijau/aktif.
    - Uji pembuatan pemesanan di `/search` (bebas galat CSRF `403`) dan pemindai kamera QR di `/staff/checkin` dari ponsel.

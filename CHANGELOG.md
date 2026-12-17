@@ -5,6 +5,17 @@ Format ini mengikuti standar [Keep a Changelog 1.1.0](https://keepachangelog.com
 
 Setiap kali workflow GitHub Actions **Build Podman Release** (`.github/workflows/build-podman-release.yml`) dijalankan, catatan rilis untuk versi terkait akan diekstrak secara otomatis dari berkas ini ke halaman **GitHub Releases**.
 
+## [1.0.26] - 2026-12-17
+
+### Ditambahkan
+- **Mode Dual-Access: Akses Lokal LAN (`http://192.168.130.35:3000`) & Online Cloudflare Tunnel HTTPS Bersamaan**:
+  - Menambahkan modul `src/lib/server/security/csrf.ts` (`isHttpsClientRequest`, `getEffectiveRequestOrigin`, `verifyCsrfOrigin`) untuk membedakan trafik HTTP LAN langsung vs HTTPS proxy Cloudflare Tunnel per-request (`X-Forwarded-Proto` / `CF-Visitor`) sambil tetap memblokir serangan CSRF lintas situs (`403 Forbidden`).
+  - Memperbarui `vite.config.ts` (`csrf: { trustedOrigins: ['*'] }` yang didelegasikan penuh ke guard ketat `verifyCsrfOrigin()` di `src/hooks.server.ts`), menambahkan variabel opsional `TRUSTED_ORIGINS` di `src/lib/server/config/env.ts`, serta menyesuaikan `src/lib/server/auth/session.ts` dan 7 route server agar cookie `Secure` dan header `Strict-Transport-Security` hanya aktif pada jalur HTTPS sehingga akses HTTP LAN tidak pernah terkunci.
+  - Menambahkan pengujian unit `tests/unit/v126-dual-access-lan-cloudflare.test.ts` yang memverifikasi skenario LAN HTTP, Quick Tunnel HTTPS, Named Tunnel HTTPS, `TRUSTED_ORIGINS`, dan penolakan CSRF `https://evil.example`.
+
+### Diubah
+- Memperbarui `docs/CLOUDFLARE-TUNNEL.md` (bagian **Mode Dual-Access**), `docs/CONFIGURATION.md` (`TRUSTED_ORIGINS`), `docs/TROUBLESHOOTING.md`, `deploy/podman/.env.*.example`, `CHANGELOG.md`, dan menyinkronkan seluruh referensi versi ke `v1.0.26`.
+
 ## [1.0.25] - 2026-12-17
 
 ### Ditambahkan

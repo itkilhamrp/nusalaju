@@ -24,6 +24,7 @@ import { runStartupMigrationsWithRetry } from '#lib/server/db/migrations.ts';
 import { toSafeUser } from '#lib/server/services/user.service.ts';
 import { startSweeper } from '#lib/server/services/sweeper.service.ts';
 import { buildMaintenanceResponse, getMaintenanceState } from '#lib/server/services/system-runtime.service.ts';
+import { isHttpsClientRequest, verifyCsrfOrigin } from '#lib/server/security/csrf.ts';
 import { recordHttpTraffic } from '#lib/server/telemetry/traffic.service.ts';
 
 const TICKET_ROUTE_RE = /^\/bookings\/[^/]+\/ticket\/?$/;
@@ -95,6 +96,21 @@ export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.user = null;
 	event.locals.sessionId = null;
 
+	// Dual-access CSRF verification (supports simultaneous LAN HTTP + Cloudflare Tunnel HTTPS)
+	const csrfCheck = verifyCsrfOrigin(event.request, env, event.url);
+	if (!csrfCheck.allowed) {
+		logger.warn('CSRF origin check rejected request', {
+			requestId: event.locals.requestId,
+			method: event.request.method,
+			path: event.url.pathname,
+			reason: csrfCheck.reason
+		});
+		return new Response(
+			JSON.stringify({ code: 'CSRF_FORBIDDEN', message: 'Cross-site request forbidden' }),
+			{ status: 403, headers: { 'content-type': 'application/json' } }
+		);
+	}
+
 	const rawToken = event.cookies.get(SESSION_COOKIE_NAME);
 	if (rawToken) {
 		try {
@@ -109,7 +125,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 					await repo.touchSession(found.session.id, now, newExpiry);
 				}
 			} else {
-				clearSessionCookie(event.cookies, event.url);
+				clearSessionCookie(event.cookies, event.request);
 			}
 		} catch (err) {
 			logger.warn('Session lookup failed', { requestId: event.locals.requestId, error: err });
@@ -208,8 +224,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 		'camera=(self), microphone=(), geolocation=(), payment=()'
 	);
 	response.headers.set('Content-Security-Policy', CSP_HEADER);
-	const isHttpsRequest = env.ORIGIN ? env.ORIGIN.startsWith('https://') : event.url.protocol === 'https:';
-	if (isHttpsRequest) {
+	if (isHttpsClientRequest(event.request)) {
 		response.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
 	}
 	recordHttpTraffic(event.request.method, pathname, response.status, performance.now() - requestStartMs);

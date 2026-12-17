@@ -4,6 +4,7 @@
 import { createHmac, randomBytes } from 'node:crypto';
 import type { Cookies } from '@sveltejs/kit';
 import { getEnv } from '../config/env.ts';
+import { isHttpsClientRequest } from '../security/csrf.ts';
 import { SESSION_COOKIE_NAME, SESSION_TTL_MS } from './constants.ts';
 
 export function generateSessionToken(): string {
@@ -15,30 +16,38 @@ export function hashSessionToken(token: string): string {
 	return createHmac('sha256', env.SESSION_SECRET).update(token).digest('hex');
 }
 
-export function isSecureCookie(url?: URL): boolean {
-	const env = getEnv();
-	if (env.ORIGIN) {
-		return env.ORIGIN.startsWith('https://');
+export function isSecureCookie(requestOrUrl?: Request | URL): boolean {
+	if (requestOrUrl instanceof Request) {
+		return isHttpsClientRequest(requestOrUrl);
 	}
-	return url?.protocol === 'https:';
+	if (requestOrUrl instanceof URL) {
+		return requestOrUrl.protocol === 'https:';
+	}
+	const env = getEnv();
+	return Boolean(env.ORIGIN && env.ORIGIN.startsWith('https://'));
 }
 
-export function setSessionCookie(cookies: Cookies, token: string, expiresAt: Date, url?: URL): void {
+export function setSessionCookie(
+	cookies: Cookies,
+	token: string,
+	expiresAt: Date,
+	requestOrUrl?: Request | URL
+): void {
 	cookies.set(SESSION_COOKIE_NAME, token, {
 		httpOnly: true,
 		sameSite: 'lax',
 		path: '/',
-		secure: isSecureCookie(url),
+		secure: isSecureCookie(requestOrUrl),
 		expires: expiresAt
 	});
 }
 
-export function clearSessionCookie(cookies: Cookies, url?: URL): void {
+export function clearSessionCookie(cookies: Cookies, requestOrUrl?: Request | URL): void {
 	cookies.delete(SESSION_COOKIE_NAME, {
 		httpOnly: true,
 		sameSite: 'lax',
 		path: '/',
-		secure: isSecureCookie(url)
+		secure: isSecureCookie(requestOrUrl)
 	});
 }
 

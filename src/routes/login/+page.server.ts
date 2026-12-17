@@ -39,7 +39,7 @@ export const actions: Actions = {
 				email,
 				password: String(fd.get('password') ?? '')
 			});
-			setSessionCookie(cookies, sessionToken, expiresAt, event.url);
+			setSessionCookie(cookies, sessionToken, expiresAt, request);
 
 			if (redirectTo !== '/') {
 				throw redirect(303, redirectTo);

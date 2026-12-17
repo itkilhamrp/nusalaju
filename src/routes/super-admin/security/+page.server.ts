@@ -4,6 +4,7 @@
 import { redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { getEnv } from '#lib/server/config/env.ts';
+import { isHttpsClientRequest } from '#lib/server/security/csrf.ts';
 import { AppError } from '#lib/server/errors.ts';
 import { actionError } from '#lib/server/http.ts';
 import { getRepository } from '#lib/server/repositories/index.ts';
@@ -17,13 +18,13 @@ import {
 	setMaintenanceState
 } from '#lib/server/services/system-runtime.service.ts';
 
-export const load: PageServerLoad = async ({ url }) => {
+export const load: PageServerLoad = async ({ request }) => {
 	const env = getEnv();
 	return {
 		maintenance: getMaintenanceState(),
 		rateLimit: getRateLimitSnapshot(),
 		securityPolicy: {
-			httpsOrigin: Boolean(env.ORIGIN ? env.ORIGIN.startsWith('https://') : url.protocol === 'https:'),
+			httpsOrigin: isHttpsClientRequest(request),
 			nodeEnv: env.NODE_ENV,
 			cookiePolicy: 'HttpOnly; SameSite=Lax',
 			headers: [

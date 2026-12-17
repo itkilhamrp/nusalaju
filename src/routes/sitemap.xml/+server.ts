@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { RequestHandler } from './$types';
+import { getEffectiveRequestOrigin } from '#lib/server/security/csrf.ts';
 
 const PUBLIC_PATHS = [
 	{ path: '/', changefreq: 'daily', priority: '1.0' },
@@ -23,8 +24,8 @@ function escapeXml(value: string): string {
 		.replace(/'/g, '&apos;');
 }
 
-export const GET: RequestHandler = async ({ url }) => {
-	const origin = url.origin;
+export const GET: RequestHandler = async ({ request, url }) => {
+	const origin = getEffectiveRequestOrigin(request, url);
 	const entries = PUBLIC_PATHS.map(
 		(entry) =>
 			`  <url>\n    <loc>${escapeXml(`${origin}${entry.path}`)}</loc>\n    <changefreq>${entry.changefreq}</changefreq>\n    <priority>${entry.priority}</priority>\n  </url>`

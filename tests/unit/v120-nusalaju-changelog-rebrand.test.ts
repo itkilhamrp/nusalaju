@@ -30,7 +30,7 @@ describe('v1.0.20 Nusalaju Identity Unification & Automated Changelog Releases',
 	it('unifies package, Podman Quadlet, Containerfile, compose, and release workflow under nusalaju', () => {
 		const pkg = JSON.parse(readFileSync('package.json', 'utf-8')) as { name: string; version: string };
 		expect(pkg.name).toBe('nusalaju');
-		expect(pkg.version).toBe('1.0.25');
+		expect(pkg.version).toBe('1.0.26');
 
 		expect(existsSync('deploy/podman/nusalaju.container')).toBe(true);
 		expect(existsSync('deploy/podman/transport-reservation.container')).toBe(false);
@@ -42,7 +42,7 @@ describe('v1.0.20 Nusalaju Identity Unification & Automated Changelog Releases',
 		expect(quadlet).not.toContain('transport-reservation');
 
 		const containerfile = readFileSync('deploy/podman/Containerfile', 'utf-8');
-		expect(containerfile).toContain('ARG APP_VERSION=v1.0.25');
+		expect(containerfile).toContain('ARG APP_VERSION=v1.0.26');
 		expect(containerfile).toContain('org.opencontainers.image.title="Nusalaju"');
 
 		const compose = readFileSync('compose.yml', 'utf-8');

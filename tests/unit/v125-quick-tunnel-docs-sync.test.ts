@@ -10,7 +10,7 @@ import { extractVersionNotes } from '../../scripts/extract-changelog.mjs';
 const VALID_SECRET = 'a'.repeat(64);
 const VALID_DB = 'postgres://pgbouncer_admin:secret@192.168.130.30:6432/nusalaju_db';
 
-describe('v1.0.25 Quick Tunnel Dynamic Proxy Origin & 17-Doc Sync', () => {
+describe('v1.0.26 Quick Tunnel Dynamic Proxy Origin & 17-Doc Sync', () => {
 	const prevOrigin = process.env.ORIGIN;
 	const prevProto = process.env.PROTOCOL_HEADER;
 	const prevHost = process.env.HOST_HEADER;
@@ -61,7 +61,7 @@ describe('v1.0.25 Quick Tunnel Dynamic Proxy Origin & 17-Doc Sync', () => {
 		expect(isSecureCookie()).toBe(false);
 	});
 
-	it('synchronizes all 17 Markdown docs to v1.0.25 and documents Quick Tunnel (no-login) + Named Tunnel', () => {
+	it('synchronizes all 17 Markdown docs to v1.0.26 and documents Quick Tunnel (no-login) + Named Tunnel', () => {
 		const all17Docs = [
 			'README.md',
 			'CHANGELOG.md',
@@ -97,7 +97,7 @@ describe('v1.0.25 Quick Tunnel Dynamic Proxy Origin & 17-Doc Sync', () => {
 			'docs/CHECKLIST.md'
 		]) {
 			const content = readFileSync(versionedDoc, 'utf-8');
-			expect(content, `${versionedDoc} must reference v1.0.25`).toContain('v1.0.25');
+			expect(content, `${versionedDoc} must reference v1.0.26`).toContain('v1.0.26');
 		}
 
 		const cfDoc = readFileSync('docs/CLOUDFLARE-TUNNEL.md', 'utf-8');
@@ -109,8 +109,8 @@ describe('v1.0.25 Quick Tunnel Dynamic Proxy Origin & 17-Doc Sync', () => {
 		expect(cfDoc).toContain('Server-Sent Events');
 
 		const changelog = readFileSync('CHANGELOG.md', 'utf-8');
-		const notes = extractVersionNotes(changelog, 'v1.0.25');
-		expect(notes).toContain('## [1.0.25]');
+		const notes = extractVersionNotes(changelog, 'v1.0.26');
+		expect(notes).toContain('## [1.0.26]');
 		expect(notes).toContain('Quick Tunnel');
 	});
 });

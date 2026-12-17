@@ -40,7 +40,7 @@ Seluruh variabel lingkungan dibaca dan divalidasi secara terpusat di `src/lib/se
 | `PORT` | `3000` | Port HTTP aplikasi (berdampingan aman dengan Zabbix di port `8080`). |
 | `BODY_SIZE_LIMIT` | `6M` | Batas ukuran body HTTP (mendukung unggah bukti transfer hingga 5 MB yang otomatis dikonversi ke WebP). |
 | `DATA_DIR` | `/app/data` | Direktori persisten di dalam kontainer; bukti pembayaran disimpan pada `/app/data/payment-proofs`. |
-| `APP_VERSION` | `v1.0.25` | Versi aplikasi hasil `ARG APP_VERSION` saat build image Podman. |
+| `APP_VERSION` | `v1.0.26` | Versi aplikasi hasil `ARG APP_VERSION` saat build image Podman. |
 
 ## Variabel Reverse Proxy & Cloudflare Tunnel (`@sveltejs/adapter-node`)
 
@@ -52,3 +52,4 @@ Tambahkan variabel berikut pada `/etc/nusalaju/app.env` saat mempublikasikan apl
 | `PROTOCOL_HEADER` | `x-forwarded-proto` | Header protokol dari proxy tepercaya agar `adapter-node` mengenali skema `https`. |
 | `HOST_HEADER` | `x-forwarded-host` | Header host publik dari proxy tepercaya. |
 | `ADDRESS_HEADER` | `cf-connecting-ip` | Header IP pengunjung asli dari Cloudflare Edge (juga diprioritaskan otomatis oleh *rate limiter* Nusalaju). |
+| `TRUSTED_ORIGINS` | *(opsional, dipisah koma)* | Allowlist origin tambahan untuk guard CSRF adaptif `verifyCsrfOrigin()` (`v1.0.26`) pada mode **Dual-Access** LAN + multi-domain Cloudflare Tunnel. |

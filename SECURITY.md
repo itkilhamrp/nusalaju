@@ -1,6 +1,6 @@
 # Kebijakan Keamanan (`SECURITY.md`)
 
-## Model Keamanan Aplikasi (`v1.0.25`)
+## Model Keamanan Aplikasi (`v1.0.26`)
 
 - **Publikasi Zero-Inbound & Anti-Spoofing IP**: Di balik Cloudflare Tunnel (*Named Tunnel* maupun *Quick Tunnel*), `getClientIp()` memprioritaskan header otoritatif `CF-Connecting-IP` sebelum `X-Forwarded-For`, dan mode *Dynamic Proxy Origin* (`PROTOCOL_HEADER` + `HOST_HEADER`) mengaktifkan cookie `Secure` serta HSTS secara otomatis untuk trafik HTTPS.
 

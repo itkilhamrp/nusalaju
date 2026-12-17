@@ -40,7 +40,7 @@ sudo journalctl -u nusalaju -f --no-pager
 
 ## 6. Kegagalan `gh workflow run build-podman-release.yml` atau Push GHCR `403`
 
-- **Error `Invalid SemVer tag`**: Input `-f version=...` wajib berawalan `v` dan mengikuti format SemVer (contoh benar: `-f version=v1.0.25`, salah: `1.0.25`).
+- **Error `Invalid SemVer tag`**: Input `-f version=...` wajib berawalan `v` dan mengikuti format SemVer (contoh benar: `-f version=v1.0.26`, salah: `1.0.26`).
 - **Error `403 Permission denied` saat push ke `ghcr.io` atau `gh release create`**: Buka **Settings → Actions → General → Workflow permissions** di repositori GitHub dan aktifkan *Read and write permissions* (diperlukan untuk `packages: write` dan `contents: write`).
 - **Melihat penyebab tepat dari terminal**:
   ```bash
@@ -92,7 +92,7 @@ sudo journalctl -u nusalaju -f --no-pager
     ```bash
     echo "<GITHUB_PAT>" | sudo podman login ghcr.io -u "<GITHUB_USERNAME>" --password-stdin
     ```
-  - Atau gunakan **Opsi 5C** di `docs/DEPLOYMENT.md` dengan mengunduh arsip `nusalaju-v1.0.25.oci.tar.gz` dan memuatnya via `podman load`.
+  - Atau gunakan **Opsi 5C** di `docs/DEPLOYMENT.md` dengan mengunduh arsip `nusalaju-v1.0.26.oci.tar.gz` dan memuatnya via `podman load`.
 
 ## 13. Error saat Menjalankan `systemctl enable nusalaju`
 
@@ -140,7 +140,7 @@ sudo journalctl -u nusalaju -f --no-pager
 
 - **Error `403 Cross-site POST form submissions are forbidden` saat login/booking lewat domain**:
   - Pastikan `/etc/nusalaju/app.env` berisi `ORIGIN=https://nusalaju.domainanda.com` (tanpa `/` di akhir), `PROTOCOL_HEADER=x-forwarded-proto`, `HOST_HEADER=x-forwarded-host`, dan `ADDRESS_HEADER=cf-connecting-ip`, lalu jalankan `sudo systemctl restart nusalaju`.
-  - Setelah `ORIGIN` memakai `https://...`, selalu akses halaman login melalui domain HTTPS (bukan lagi `http://<IP-LAN>:3000`).
+  - Mulai **`v1.0.26`**, mode **Dual-Access** otomatis aktif via `verifyCsrfOrigin()` sehingga **`http://192.168.130.35:3000`** (lokal LAN) dan **Cloudflare Tunnel HTTPS** dapat melakukan login & booking secara bersamaan pada satu kontainer. Pastikan `PROTOCOL_HEADER=x-forwarded-proto` dan `HOST_HEADER=x-forwarded-host` aktif di `/etc/nusalaju/app.env` (lihat `docs/CLOUDFLARE-TUNNEL.md`).
 - **Error `502 Bad Gateway` dari Cloudflare**:
   - Pastikan kontainer Nusalaju aktif (`sudo systemctl status nusalaju`) dan merespons di `curl -fsS http://127.0.0.1:3000/api/health`.
   - Pastikan tipe layanan pada **Public Hostname** di Cloudflare Dashboard adalah **`HTTP`** dengan URL **`127.0.0.1:3000`** (bukan `HTTPS`).

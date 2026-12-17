@@ -25,6 +25,7 @@ export interface AppEnv {
 	HOST: string;
 	PORT: number;
 	ORIGIN: string | undefined;
+	TRUSTED_ORIGINS: string[];
 	PROTOCOL_HEADER: string | undefined;
 	HOST_HEADER: string | undefined;
 	ADDRESS_HEADER: string | undefined;
@@ -109,6 +110,7 @@ const envSchema = z.object({
 		.url()
 		.refine((u) => !u.endsWith('/'), 'ORIGIN must not have a trailing slash')
 		.optional(),
+	TRUSTED_ORIGINS: z.string().optional(),
 	PROTOCOL_HEADER: z.string().min(1).optional(),
 	HOST_HEADER: z.string().min(1).optional(),
 	ADDRESS_HEADER: z.string().min(1).optional(),
@@ -125,7 +127,7 @@ const envSchema = z.object({
 	SUPPORT_QUEUE_TIMEOUT_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
 	SUPPORT_RESOLVE_TIMEOUT_MINUTES: z.coerce.number().int().min(1).max(1440).default(5),
 	SUPPORT_TAKEOVER_ESCALATION_SECONDS: z.coerce.number().int().min(10).max(3600).default(120),
-	APP_VERSION: z.string().default('v1.0.25'),
+	APP_VERSION: z.string().default('v1.0.26'),
 	DATA_DIR: z.string().default('./data')
 });
 
@@ -141,6 +143,7 @@ export function parseEnv(rawInput: Record<string, string | undefined>): AppEnv {
 		SESSION_SECRET: sessionSecretRaw || undefined,
 		DATA_SOURCE: rawInput.DATA_SOURCE?.trim() || undefined,
 		ORIGIN: rawInput.ORIGIN?.trim() || undefined,
+		TRUSTED_ORIGINS: rawInput.TRUSTED_ORIGINS?.trim() || undefined,
 		PROTOCOL_HEADER: rawInput.PROTOCOL_HEADER?.trim() || undefined,
 		HOST_HEADER: rawInput.HOST_HEADER?.trim() || undefined,
 		ADDRESS_HEADER: rawInput.ADDRESS_HEADER?.trim() || undefined,
@@ -189,6 +192,12 @@ export function parseEnv(rawInput: Record<string, string | undefined>): AppEnv {
 		);
 	}
 
+	const trustedOrigins = (parsed.TRUSTED_ORIGINS ?? '')
+		.split(',')
+		.map((item) => item.trim().replace(/\/+$/, ''))
+		.filter(Boolean)
+		.map((item) => new URL(item).origin);
+
 	return {
 		NODE_ENV: parsed.NODE_ENV,
 		DATA_SOURCE: resolvedDataSource,
@@ -203,6 +212,7 @@ export function parseEnv(rawInput: Record<string, string | undefined>): AppEnv {
 		HOST: parsed.HOST,
 		PORT: parsed.PORT,
 		ORIGIN: parsed.ORIGIN,
+		TRUSTED_ORIGINS: trustedOrigins,
 		PROTOCOL_HEADER: parsed.PROTOCOL_HEADER,
 		HOST_HEADER: parsed.HOST_HEADER,
 		ADDRESS_HEADER: parsed.ADDRESS_HEADER,
