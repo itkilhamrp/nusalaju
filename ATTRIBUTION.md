@@ -3,7 +3,7 @@
 
 # Atribusi Fotografi Asli — Nusalaju Transport Reservation
 
-Seluruh foto latar belakang slideshow hero pada halaman utama (`/`) di `static/images/hero/` adalah **fotografi dunia nyata (non-AI)** yang bersumber dari **Wikimedia Commons** dengan lisensi terbuka Creative Commons, dioptimalkan secara lokal ke format WebP responsif (`768w` dan `1600w`) demi performa Core Web Vitals (LCP/CLS) dan kepatuhan *Content Security Policy* (`img-src 'self'`).
+Seluruh foto latar belakang hero pada halaman utama (`/`) dan pencarian (`/search`) di `static/images/hero/` adalah **fotografi dunia nyata (non-AI)** yang bersumber dari **Wikimedia Commons** dengan lisensi terbuka Creative Commons, dioptimalkan secara lokal ke format WebP responsif (`768w` dan `1600w`) demi performa Core Web Vitals (LCP/CLS) dan kepatuhan *Content Security Policy* (`img-src 'self'`). Foto-foto ini ditampilkan dalam animasi crossfade mulus 6 detik tanpa indikator slideshow dan menghormati preferensi sistem `prefers-reduced-motion: reduce`.
 
 | Slide | Berkas Lokal | Judul Sumber Wikimedia Commons | Fotografer / Kontributor | Lisensi | Tautan Sumber |
 | :--- | :--- | :--- | :--- | :--- | :--- |

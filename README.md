@@ -1,9 +1,9 @@
-# Nusalaju — Transport Reservation (`v1.0.18`)
+# Nusalaju — Transport Reservation (`v1.0.19`)
 
 Aplikasi web reservasi tiket & kursi transportasi point-to-point (**bus**, **shuttle**, **kereta/train**, **kapal/ferry**) dengan denah kursi bernomor, pembayaran transfer bank manual + verifikasi loket, penjualan tunai loket (walk-in), e-ticket QR code, check-in, manifest penumpang, laporan penjualan & okupansi (ekspor CSV), serta integrasi native **PostgreSQL 18 Patroni HA + PgBouncer + Keepalived VIP** di **AlmaLinux 9.9 Minimal** (Podman Quadlet).
 
 - **Lisensi**: GNU AGPL-3.0-or-later (`LICENSE`) dengan header otomatis kompatibel Google `addlicense` (`SPDX-License-Identifier: AGPL-3.0-or-later`).
-- **Versi**: `v1.0.18`
+- **Versi**: `v1.0.19`
 - **Stack**: SvelteKit 3 (`@sveltejs/kit@3`), Svelte 5 (Runes), Konsta UI v5 (iOS `#0066CC` WCAG AA), Tailwind CSS v4, TypeScript 6, Node.js `>= 22.17`, PostgreSQL 18 (`postgres.js`), Zod v4, Vitest v5.
 
 ## Mulai Cepat (Mode Memori — Tanpa PostgreSQL)
@@ -17,6 +17,7 @@ Buka `http://localhost:5173`. Secara default (`DATA_SOURCE=memory`), aplikasi me
 
 | Peran | Email | Kata Sandi |
 | --- | --- | --- |
+| Super Admin | `superadmin@demo.test` | `demo12345` |
 | Admin | `admin@demo.test` | `demo12345` |
 | Staff | `staff@demo.test` | `demo12345` |
 | Customer | `customer@demo.test` | `demo12345` |
@@ -26,13 +27,14 @@ Buka `http://localhost:5173`. Secara default (`DATA_SOURCE=memory`), aplikasi me
 - [Panduan Deployment (AlmaLinux 9.9 + Patroni HA + Podman)](docs/DEPLOYMENT.md)
 - [Panduan Upgrade & Rollback](docs/UPDATING.md)
 - [Referensi Konfigurasi Variabel Lingkungan](docs/CONFIGURATION.md)
-- [Panduan Pengguna (Penumpang, Petugas Loket, Admin)](docs/USER-GUIDE.md)
+- [Panduan Pengguna (Penumpang, Petugas Loket, Admin, Super Admin)](docs/USER-GUIDE.md)
 - [Panduan Pengembangan & Pengujian](docs/DEVELOPMENT.md)
 - [Arsitektur Sistem & Failover Patroni HA](docs/ARCHITECTURE.md)
 - [Konvensi Kode, Error Code & Lisensi](docs/CONVENTIONS.md)
 - [Pemecahan Masalah (Troubleshooting)](docs/TROUBLESHOOTING.md)
 - [Checklist Produksi](docs/CHECKLIST.md)
 - [Kebijakan Keamanan](SECURITY.md)
+- [Atribusi Fotografi Asli](ATTRIBUTION.md)
 
 ## Skrip Utama (`package.json`)
 
@@ -47,7 +49,30 @@ pnpm run build            # Build produksi SvelteKit (adapter-node)
 pnpm run build:tools      # Bundle CLI migrasi & create-admin ke tools/
 ```
 
+## Rilis Podman & GitHub CLI (`gh`)
+
+Workflow `.github/workflows/build-podman-release.yml` dapat dipicu otomatis lewat tag `v*` maupun manual dari terminal menggunakan GitHub CLI (`gh`):
+
+```bash
+# Memicu Build Podman Release (otomatis memakai versi package.json atau tentukan tag SemVer)
+gh workflow run build-podman-release.yml --ref main -f version=v1.0.19
+
+# Memantau progres build secara langsung hingga selesai
+RUN_ID=$(gh run list --workflow=build-podman-release.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+gh run watch "$RUN_ID" --exit-status
+
+# Mengunduh 6 aset GitHub Release (arsip .oci.tar.gz, .sha256, Quadlet, template .env, skrip upgrade)
+gh release download v1.0.19 -D ./release-v1.0.19
+```
+
+Panduan lengkap build lokal Podman, Quadlet AlmaLinux 9.9, dan *auto-rollback* tersedia di [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) dan [docs/UPDATING.md](docs/UPDATING.md).
+
 ## Catatan Rilis
+
+### Catatan Rilis `v1.0.19`
+- **Sinkronisasi Menyeluruh 15 Berkas Markdown (`.md`)**: Memperbarui seluruh dokumentasi proyek (`README.md`, `SECURITY.md`, `ATTRIBUTION.md`, `AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`, dan 9 dokumen di `docs/`) agar 100% akurat terhadap sistem aktual (peran `super_admin` 7 rute, 6 migrasi PostgreSQL `001`–`006`, Hero Traveloka full-bleed `/` & `/search`, Live Chat CS 6-status, dan seluruh 34 *Error Code*).
+- **Panduan Lengkap Build Podman Release & GitHub CLI (`gh`)**: Menambahkan dokumentasi praktis pemicuan, pemantauan live, debugging log, pengunduhan 6 aset rilis lewat `gh` (`gh workflow run`, `gh run watch`, `gh run view --log-failed`, `gh release download`), serta build/ekspor arsip OCI lokal dengan Podman di `docs/DEPLOYMENT.md` dan `docs/UPDATING.md`.
+- **Perbaikan Drift Operasional & Bootstrap `super_admin` (`scripts/create-admin.ts`)**: Menambahkan dukungan `--role admin|super_admin` dan pemilihan peran interaktif pada `scripts/create-admin.ts` (tetap melarang `--password` di argumen CLI), memperbaiki nama skrip aktual (`db:migrate`, `admin:create`) di `docs/DEVELOPMENT.md`, serta menyelaraskan `ARG APP_VERSION=v1.0.19`, `BODY_SIZE_LIMIT=6M`, dan path `/app/data/payment-proofs` di `deploy/podman/Containerfile`, `docs/CONFIGURATION.md`, dan `docs/CHECKLIST.md`.
 
 ### Catatan Rilis `v1.0.18`
 - **Perbaikan Bug Layout `/search` Full-Bleed (0px Layout Shift)**: Menyeragamkan `AppShell.svelte` agar rute `/` dan `/search` sama-sama menggunakan container full-bleed sehingga memilih opsi selain *Semua Jadwal* (*Hari Ini*, *Besok*, tab moda, atau *Cari Jadwal*) tidak lagi memecah hero menjadi kotak atau memicu *double padding*.

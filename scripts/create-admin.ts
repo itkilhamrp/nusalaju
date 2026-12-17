@@ -7,6 +7,28 @@ import { getEnv } from '../src/lib/server/config/env.ts';
 import { hashPassword } from '../src/lib/server/auth/password.ts';
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '../src/lib/server/auth/constants.ts';
 
+type BootstrapRole = 'admin' | 'super_admin';
+
+function parseRoleArg(argv: string[]): BootstrapRole | null {
+	for (let i = 0; i < argv.length; i += 1) {
+		const arg = argv[i];
+		if (arg === '--role') {
+			const val = argv[i + 1];
+			if (val === 'admin' || val === 'super_admin') return val;
+			throw new Error('Invalid --role value. Allowed values: admin, super_admin.');
+		}
+		if (arg.startsWith('--role=')) {
+			const val = arg.slice('--role='.length);
+			if (val === 'admin' || val === 'super_admin') return val;
+			throw new Error('Invalid --role value. Allowed values: admin, super_admin.');
+		}
+		if (arg === '--password' || arg.startsWith('--password=')) {
+			throw new Error('Passing passwords via CLI arguments is forbidden. Enter the password interactively.');
+		}
+	}
+	return null;
+}
+
 function askQuestion(rl: readline.Interface, prompt: string): Promise<string> {
 	return new Promise((resolve) => rl.question(prompt, (ans) => resolve(ans.trim())));
 }
@@ -54,13 +76,29 @@ function askPasswordHidden(prompt: string): Promise<string> {
 async function main(): Promise<void> {
 	const env = getEnv();
 	if (!env.DATABASE_URL) {
-		throw new Error('DATABASE_URL is required to create an admin account.');
+		throw new Error('DATABASE_URL is required to create an admin or super_admin account.');
 	}
 
+	const argRole = parseRoleArg(process.argv.slice(2));
 	const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-	const email = (await askQuestion(rl, 'Admin email: ')).toLowerCase();
-	const fullName = await askQuestion(rl, 'Admin full name: ');
-	const rawPhone = await askQuestion(rl, 'Admin phone (e.g. +6281234567890): ');
+
+	let role: BootstrapRole = argRole ?? 'admin';
+	if (!argRole) {
+		const rawRole = (await askQuestion(rl, 'Account role [admin/super_admin] (default: admin): ')).toLowerCase();
+		if (rawRole === '' || rawRole === 'admin') {
+			role = 'admin';
+		} else if (rawRole === 'super_admin') {
+			role = 'super_admin';
+		} else {
+			rl.close();
+			throw new Error('Invalid role. Allowed values: admin, super_admin.');
+		}
+	}
+
+	const label = role === 'super_admin' ? 'Super Admin' : 'Admin';
+	const email = (await askQuestion(rl, `${label} email: `)).toLowerCase();
+	const fullName = await askQuestion(rl, `${label} full name: `);
+	const rawPhone = await askQuestion(rl, `${label} phone (e.g. 081234567890): `);
 	rl.close();
 
 	const phone = rawPhone.replace(/[\s-]+/g, '');
@@ -74,7 +112,7 @@ async function main(): Promise<void> {
 		throw new Error('Phone must match ^\\+?[0-9]{8,15}$.');
 	}
 
-	const password = await askPasswordHidden('Admin password (min 8 chars): ');
+	const password = await askPasswordHidden(`${label} password (min ${PASSWORD_MIN_LENGTH} chars): `);
 	const confirm = await askPasswordHidden('Confirm password: ');
 
 	if (password !== confirm) {
@@ -95,14 +133,14 @@ async function main(): Promise<void> {
 	try {
 		const [user] = await sql<Array<{ id: string; email: string; role: string }>>`
 			INSERT INTO users (email, full_name, phone, password_hash, role, is_active, must_change_password)
-			VALUES (${email}, ${fullName}, ${phone}, ${passwordHash}, 'admin', true, false)
+			VALUES (${email}, ${fullName}, ${phone}, ${passwordHash}, ${role}, true, false)
 			ON CONFLICT (lower(email)) DO NOTHING
 			RETURNING id::text AS id, email, role
 		`;
 		if (!user) {
 			throw new Error(`A user with email "${email}" already exists.`);
 		}
-		console.log(`Admin account created successfully: ${user.email} (${user.role})`);
+		console.log(`${label} account created successfully: ${user.email} (${user.role})`);
 	} finally {
 		await sql.end({ timeout: 5 });
 	}
@@ -111,6 +149,6 @@ async function main(): Promise<void> {
 main()
 	.then(() => process.exit(0))
 	.catch((err) => {
-		console.error('Failed to create admin:', err instanceof Error ? err.message : String(err));
+		console.error('Failed to create account:', err instanceof Error ? err.message : String(err));
 		process.exit(1);
 	});

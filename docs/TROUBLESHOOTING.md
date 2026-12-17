@@ -2,29 +2,31 @@
 
 ## 1. Error `prepared statement "..." already exists` di PostgreSQL / PgBouncer
 
-**Penyebab**: `DB_PREPARE=true` saat terhubung ke PgBouncer mode `transaction` pooling.
-**Solusi**: Pastikan `DB_PREPARE=false` pada `/etc/transport-reservation/app.env`, lalu restart layanan:
-```bash
-sudo systemctl restart transport-reservation
-```
+- **Penyebab**: `DB_PREPARE=true` saat terhubung ke PgBouncer mode `transaction` pooling.
+- **Solusi**: Pastikan `DB_PREPARE=false` pada `/etc/transport-reservation/app.env`, lalu restart layanan:
+  ```bash
+  sudo systemctl restart transport-reservation
+  ```
 
 ## 2. Error CSRF `Cross-site POST form submissions are forbidden`
 
-**Penyebab**: Nilai `ORIGIN` di `app.env` tidak cocok dengan URL yang dibuka di browser (mis. berbeda protokol `http`/`https`, IP, atau port).
-**Solusi**: Samakan `ORIGIN` dengan URL akses sebenarnya (contoh `ORIGIN=http://192.168.130.35:3000` atau `ORIGIN=https://tiket.domain.id`) lalu restart layanan.
+- **Penyebab**: Nilai `ORIGIN` di `app.env` tidak cocok dengan URL yang dibuka di browser (berbeda protokol `http`/`https`, alamat IP, domain, atau port).
+- **Solusi**: Samakan `ORIGIN` dengan URL akses sebenarnya (contoh `ORIGIN=http://192.168.130.35:3000` atau `ORIGIN=https://tiket.domain.id`) lalu restart layanan.
 
-## 3. Izin Ditolak (Permission Denied) saat Unggah Bukti Pembayaran di AlmaLinux 9.9
+## 3. Izin Ditolak (*Permission Denied*) saat Unggah Bukti Pembayaran di AlmaLinux 9.9
 
-**Penyebab**: SELinux atau kepemilikan direktori `/var/lib/transport-reservation/data` tidak sesuai UID `1000` (`node`).
-**Solusi**:
-```bash
-sudo chown -R 1000:1000 /var/lib/transport-reservation/data
-```
-Pastikan volume di file Quadlet memakai suffix `:Z` (`Volume=/var/lib/transport-reservation/data:/app/data:Z`).
+- **Penyebab**: Label SELinux atau kepemilikan direktori `/var/lib/transport-reservation/data/payment-proofs` tidak sesuai UID/GID `1000` (`node`).
+- **Solusi**:
+  ```bash
+  sudo mkdir -p /var/lib/transport-reservation/data/payment-proofs
+  sudo chown -R 1000:1000 /var/lib/transport-reservation/data
+  ```
+  Pastikan unit Quadlet memakai suffix `:Z` (`Volume=/var/lib/transport-reservation/data:/app/data:Z`).
 
-## 4. Port 3000 Bentrok atau Tidak Dapat Diakses dari Jaringan
+## 4. Port `3000` Bentrok atau Tidak Dapat Diakses dari Jaringan
 
-Periksa layanan yang memakai port 3000 dan aturan `firewalld` (Zabbix tetap aman di port `8080`):
+Periksa proses yang menggunakan port `3000` dan aturan `firewalld` (Zabbix tetap aman di port `8080`):
+
 ```bash
 sudo ss -tlnp | grep 3000
 sudo firewall-cmd --list-ports
@@ -35,3 +37,31 @@ sudo firewall-cmd --list-ports
 ```bash
 sudo journalctl -u transport-reservation -f --no-pager
 ```
+
+## 6. Kegagalan `gh workflow run build-podman-release.yml` atau Push GHCR `403`
+
+- **Error `Invalid SemVer tag`**: Input `-f version=...` wajib berawalan `v` dan mengikuti format SemVer (contoh benar: `-f version=v1.0.19`, salah: `1.0.19`).
+- **Error `403 Permission denied` saat push ke `ghcr.io` atau `gh release create`**: Buka **Settings → Actions → General → Workflow permissions** di repositori GitHub dan aktifkan *Read and write permissions* (diperlukan untuk `packages: write` dan `contents: write`).
+- **Melihat penyebab tepat dari terminal**:
+  ```bash
+  gh run list --workflow=build-podman-release.yml --limit 5
+  gh run view <RUN_ID> --log-failed
+  ```
+
+## 7. Aplikasi Menampilkan Halaman `503` (Mode Pemeliharaan Aktif)
+
+- **Penyebab**: **Maintenance Mode** sedang diaktifkan oleh Super Admin di `/super-admin/security`.
+- **Solusi**: Buka `/login` (dikecualikan otomatis dari blokir `503`), masuk menggunakan akun **`super_admin`**, buka `/super-admin/security`, lalu matikan Mode Pemeliharaan. Endpoint `/api/health` juga tetap mengembalikan `200 OK` agar *healthcheck* Podman tidak me-restart kontainer.
+
+## 8. Pengguna atau IP Terkena `429 RATE_LIMITED`
+
+- **Penyebab**: Batas *sliding-window rate limiter* terlampaui pada `/login` (10/15 menit), `/register` (5/15 menit), `/account/password` (8/15 menit), atau `/staff/check-in` (60/menit).
+- **Solusi**: Tunggu hingga jendela waktu habis, atau masuk sebagai **Super Admin** ke `/super-admin/security` untuk menginspeksi bucket aktif dan mereset bucket IP terkait secara selektif (atau menjalankan perintah `ratelimit` di `/super-admin/shell`).
+
+## 9. Gagal Membuat Akun Admin/Super Admin via `create-admin.mjs`
+
+- **Error `Passing passwords via CLI arguments is forbidden`**: Demi keamanan, jangan lewatkan `--password` lewat argumen baris perintah; jalankan secara interaktif dengan `-it`:
+  ```bash
+  sudo podman exec -it transport-reservation node tools/create-admin.mjs --role super_admin
+  ```
+- **Error `DATABASE_URL is required`**: Pastikan dijalankan di dalam kontainer yang memuat `app.env` atau `.env` lokal sudah memiliki `DATABASE_URL`.

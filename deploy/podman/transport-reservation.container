@@ -7,7 +7,7 @@
 # Mode default menggunakan tag `:latest` + `AutoUpdate=registry` agar Podman
 # otomatis mengambil rilis terbaru tanpa perlu mengedit nomor versi manual.
 # Ganti `owner/repo` dengan nama repositori GitHub Anda (huruf kecil).
-# Jika ingin mengunci ke versi tertentu (pinned SemVer), ubah `:latest` menjadi `:v1.0.7`.
+# Jika ingin mengunci ke versi tertentu (pinned SemVer), ubah `:latest` menjadi `:v1.0.19`.
 
 [Unit]
 Description=Transport Ticket & Seat Reservation Web Application
